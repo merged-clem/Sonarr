@@ -1,10 +1,9 @@
-# Example for the NAS. Import the .tar first: the image exists only on the NAS, not in a registry.
-# Change every value marked "match v4" to what your v4 container uses.
+# Example for the NAS: this fork from Docker Hub, updated once a day.
+# Replace DOCKERHUB_USERNAME, and change every value marked "match v4" to what your v4 container uses.
 services:
   sonarr-fork:
-    image: sonarr-fork:latest
+    image: DOCKERHUB_USERNAME/sonarr:latest   # or a commit tag, such as :1a2b3c4d5e, to stay on one build
     container_name: sonarr-fork
-    pull_policy: never
     environment:
       PUID: "1000"          # match v4
       PGID: "10"            # match v4
@@ -16,4 +15,18 @@ services:
     ports:
       - "8990:8989"         # v4 keeps 8989 while you roll back and forth
     stop_grace_period: 30s
+    restart: unless-stopped
+
+  # Automatic updates. Leave this service out to update by hand instead.
+  # The Docker socket gives it full control of Docker on the NAS.
+  sonarr-fork-updater:
+    image: nickfedor/watchtower:1.27.0   # maintained fork; containrrr/watchtower is archived
+    container_name: sonarr-fork-updater
+    command: ["^sonarr-fork$$"]          # this one container only. Without it, every container is updated
+    environment:
+      TZ: Europe/London
+      WATCHTOWER_SCHEDULE: "0 30 4 * * *"   # seconds first: 04:30 every day
+      WATCHTOWER_CLEANUP: "true"            # removes the replaced image; Docker Hub still has it
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
     restart: unless-stopped
