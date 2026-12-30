@@ -75,7 +75,6 @@ interface InteractiveImportRowProps {
   modalTitle: string;
   onReprocessItems: (ids: number[]) => void;
   onSelectedChange(result: SelectedChangeProps): void;
-  onValidRowChange(id: number, isValid: boolean): void;
 }
 
 function InteractiveImportRow(props: InteractiveImportRowProps) {
@@ -101,7 +100,6 @@ function InteractiveImportRow(props: InteractiveImportRowProps) {
     columns,
     onReprocessItems,
     onSelectedChange,
-    onValidRowChange,
   } = props;
 
   const { useIsSelected } = useSelect<InteractiveImport>();
@@ -143,31 +141,6 @@ function InteractiveImportRow(props: InteractiveImportRowProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []
   );
-
-  useEffect(() => {
-    const isValid = !!(
-      series &&
-      seasonNumber != null &&
-      episodes.length &&
-      quality &&
-      languages
-    );
-
-    if (isSelected && !isValid) {
-      onValidRowChange(id, false);
-    } else {
-      onValidRowChange(id, true);
-    }
-  }, [
-    id,
-    series,
-    seasonNumber,
-    episodes,
-    quality,
-    languages,
-    isSelected,
-    onValidRowChange,
-  ]);
 
   const handleSelectedChange = useCallback(
     (result: SelectStateInputProps) => {
