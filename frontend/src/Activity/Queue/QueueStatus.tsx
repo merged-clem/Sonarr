@@ -1,5 +1,5 @@
 import React from 'react';
-import Label from 'Components/Label';
+import ProgressLabel from 'Components/ProgressLabel';
 import getQueueItemStatus, {
   getQueueSummary,
   QueueStatusSource,
@@ -9,12 +9,15 @@ import styles from './QueueStatus.module.css';
 
 // Status in words for places without room for all of the reasons
 function QueueStatus({ item }: { item: QueueStatusSource }) {
-  const { label, kind, isProblem, messages } = getQueueItemStatus(item);
+  const { label, kind, isProblem, messages, progress } =
+    getQueueItemStatus(item);
   const summary = isProblem ? getQueueSummary(messages) : undefined;
 
   return (
     <>
-      <Label kind={kind}>{label}</Label>
+      <ProgressLabel kind={kind} progress={progress}>
+        {label}
+      </ProgressLabel>
 
       {summary ? <div className={styles.reason}>{summary.text}</div> : null}
 

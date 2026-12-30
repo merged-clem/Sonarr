@@ -7,8 +7,8 @@ import CalendarEventQueueDetails from 'Calendar/Events/CalendarEventQueueDetails
 import getCalendarStatusLabel from 'Calendar/Events/getCalendarStatusLabel';
 import getStatusStyle from 'Calendar/getStatusStyle';
 import Icon from 'Components/Icon';
-import Label from 'Components/Label';
 import Link from 'Components/Link/Link';
+import ProgressLabel from 'Components/ProgressLabel';
 import EpisodeDetailsModal from 'Episode/EpisodeDetailsModal';
 import episodeEntities from 'Episode/episodeEntities';
 import getFinaleTypeName from 'Episode/getFinaleTypeName';
@@ -214,9 +214,13 @@ function AgendaEvent(props: CalendarItem) {
             />
           ) : null}
 
-          <Label className={styles.status} kind={status.kind}>
+          <ProgressLabel
+            className={styles.status}
+            kind={status.kind}
+            progress={isOnAir ? undefined : status.progress}
+          >
             {isOnAir ? translate('OnAir') : status.label}
-          </Label>
+          </ProgressLabel>
         </div>
       </div>
 

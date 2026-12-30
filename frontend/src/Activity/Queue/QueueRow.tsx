@@ -216,6 +216,7 @@ function QueueRow(props: QueueRowProps) {
               key={name}
               label={queueStatus.label}
               kind={queueStatus.kind}
+              progress={queueStatus.progress}
             />
           );
         }

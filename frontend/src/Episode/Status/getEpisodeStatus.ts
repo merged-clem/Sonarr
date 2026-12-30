@@ -42,6 +42,8 @@ export interface EpisodeStatusInfo {
   kind: StatusKind;
   // Not set for episodes that haven't aired
   displayStatus?: EpisodeDisplayStatus;
+  // Percent downloaded, set when the label states it
+  progress?: number;
   isMissing: boolean;
   reasons: StatusReason[];
 }
@@ -250,11 +252,12 @@ function getStatusFromSources(
   if (queueItems.length) {
     const item =
       queueItems.find((i) => getQueueItemStatus(i).isProblem) ?? queueItems[0];
-    const { label, kind } = getQueueItemStatus(item);
+    const { label, kind, progress } = getQueueItemStatus(item);
 
     return {
       label,
       kind,
+      progress,
       displayStatus: item.displayStatus,
       isMissing: false,
       reasons: [
@@ -349,6 +352,7 @@ function getEpisodeStatus(
     label: getDisplayStatusLabel(displayStatus),
     kind: getDisplayStatusKind(displayStatus),
     displayStatus,
+    progress: undefined,
   };
 }
 

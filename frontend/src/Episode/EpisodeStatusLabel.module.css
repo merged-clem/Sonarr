@@ -29,9 +29,3 @@
 .unaired {
   --labelKindColor: var(--calendarUnairedColor);
 }
-
-.progress {
-  composes: circularProgressBarContainer from 'Components/CircularProgressBar.module.css';
-
-  flex-shrink: 0;
-}

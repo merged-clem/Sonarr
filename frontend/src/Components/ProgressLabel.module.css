@@ -1,0 +1,27 @@
+.chip {
+  position: relative;
+  isolation: isolate;
+}
+
+/* Fills the chip behind its text and takes over its rounded ends */
+.track {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  background-color: color-mix(in oklab, var(--labelKindColor) 55%, transparent);
+  transition: width 0.5s ease;
+}
+
+/* Wide enough to be seen inside the rounded end at a few percent */
+.started {
+  composes: fill;
+
+  min-width: 4px;
+}

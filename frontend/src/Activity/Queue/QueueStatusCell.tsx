@@ -1,5 +1,5 @@
 import React from 'react';
-import Label from 'Components/Label';
+import ProgressLabel from 'Components/ProgressLabel';
 import TableRowCell from 'Components/Table/Cells/TableRowCell';
 import { StatusKind } from 'Episode/Status/episodeDisplayStatus';
 import styles from './QueueStatusCell.module.css';
@@ -7,12 +7,15 @@ import styles from './QueueStatusCell.module.css';
 interface QueueStatusCellProps {
   label: string;
   kind: StatusKind;
+  progress?: number;
 }
 
-function QueueStatusCell({ label, kind }: QueueStatusCellProps) {
+function QueueStatusCell({ label, kind, progress }: QueueStatusCellProps) {
   return (
     <TableRowCell className={styles.status}>
-      <Label kind={kind}>{label}</Label>
+      <ProgressLabel kind={kind} progress={progress}>
+        {label}
+      </ProgressLabel>
     </TableRowCell>
   );
 }

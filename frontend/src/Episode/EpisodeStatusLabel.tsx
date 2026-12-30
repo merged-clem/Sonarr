@@ -7,11 +7,12 @@ import {
 import getQueueStatus from 'Activity/Queue/getQueueStatus';
 import QueueStatusMessages from 'Activity/Queue/QueueStatusMessages';
 import getStatusStyle from 'Calendar/getStatusStyle';
-import CircularProgressBar from 'Components/CircularProgressBar';
 import Icon from 'Components/Icon';
 import Label from 'Components/Label';
+import ProgressLabel from 'Components/ProgressLabel';
 import Popover from 'Components/Tooltip/Popover';
 import Episode from 'Episode/Episode';
+import { getDownloadProgress } from 'Episode/Status/getQueueItemStatus';
 import { sizes, tooltipPositions } from 'Helpers/Props';
 import { CalendarStatus } from 'typings/Calendar';
 import Queue from 'typings/Queue';
@@ -79,34 +80,26 @@ function QueueLabel({
     errorMessage,
   });
 
-  const showProgress =
+  const progress =
     (status === 'downloading' || status === 'paused') &&
     !hasWarning &&
-    !hasError &&
-    size > 0;
-
-  const progress = showProgress
-    ? Math.min(100, Math.max(0, Math.floor(100 - (sizeLeft / size) * 100)))
-    : null;
+    !hasError
+      ? getDownloadProgress(size, sizeLeft)
+      : undefined;
 
   return (
     <Popover
       anchor={
-        <Label className={styles.downloading} size={sizes.MEDIUM} dot={false}>
-          {progress == null ? (
-            <Icon name={iconName} size={12} />
-          ) : (
-            <CircularProgressBar
-              containerClassName={styles.progress}
-              progress={progress}
-              size={12}
-              strokeWidth={2}
-              strokeColor="var(--labelKindColor)"
-            />
-          )}
+        <ProgressLabel
+          className={styles.downloading}
+          size={sizes.MEDIUM}
+          dot={false}
+          progress={progress}
+        >
+          {progress === undefined ? <Icon name={iconName} size={12} /> : null}
 
-          {progress == null ? statusTitle : `${statusTitle} ${progress}%`}
-        </Label>
+          {progress === undefined ? statusTitle : `${statusTitle} ${progress}%`}
+        </ProgressLabel>
       }
       title={statusTitle}
       body={

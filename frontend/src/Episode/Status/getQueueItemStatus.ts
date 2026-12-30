@@ -22,14 +22,15 @@ export interface QueueItemStatus {
   kind: StatusKind;
   isProblem: boolean;
   messages: StatusMessage[];
+  // Percent downloaded, set when the label states it
+  progress?: number;
 }
 
-function getLabel({ displayStatus, size, sizeLeft }: QueueStatusSource) {
-  const label = getDisplayStatusLabel(displayStatus);
-
-  return displayStatus === 'downloading' && size > 0
-    ? `${label} ${Math.floor(((size - sizeLeft) / size) * 100)}%`
-    : label;
+// Undefined while the size of the download isn't known
+export function getDownloadProgress(size: number, sizeLeft: number) {
+  return size > 0
+    ? Math.min(100, Math.max(0, Math.floor(((size - sizeLeft) / size) * 100)))
+    : undefined;
 }
 
 function getMessages(
@@ -110,11 +111,19 @@ function getQueueItemStatus(item: QueueStatusSource): QueueItemStatus {
     kind = 'default';
   }
 
+  const { displayStatus, size, sizeLeft } = item;
+  const label = getDisplayStatusLabel(displayStatus);
+  const progress =
+    displayStatus === 'downloading'
+      ? getDownloadProgress(size, sizeLeft)
+      : undefined;
+
   return {
-    label: getLabel(item),
+    label: progress === undefined ? label : `${label} ${progress}%`,
     kind,
     isProblem,
     messages,
+    progress,
   };
 }
 

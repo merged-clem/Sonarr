@@ -1,5 +1,5 @@
 import React from 'react';
-import Label from 'Components/Label';
+import ProgressLabel from 'Components/ProgressLabel';
 import StatusIndicator from 'Components/StatusIndicator';
 import { useGetEpisodeStatus } from 'Episode/Status/ImportStatusProvider';
 import useEpisode, { EpisodeEntity } from 'Episode/useEpisode';
@@ -26,7 +26,7 @@ function EpisodeStatus({
     return null;
   }
 
-  const { label, kind, displayStatus } = getEpisodeStatus(episode);
+  const { label, kind, displayStatus, progress } = getEpisodeStatus(episode);
 
   if (episodeFile && displayStatus === 'episodeDownloaded') {
     const title = translate('EpisodeDownloaded');
@@ -43,7 +43,11 @@ function EpisodeStatus({
     );
   }
 
-  return <Label kind={kind}>{label}</Label>;
+  return (
+    <ProgressLabel kind={kind} progress={progress}>
+      {label}
+    </ProgressLabel>
+  );
 }
 
 export default EpisodeStatus;
