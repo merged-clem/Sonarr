@@ -15,6 +15,7 @@ import formatPercent from 'Utilities/Number/formatPercent';
 import translate from 'Utilities/String/translate';
 import BarChart, { BarChartItem } from './Charts/BarChart';
 import DoughnutChart, { DoughnutChartItem } from './Charts/DoughnutChart';
+import HorizontalBarChart from './Charts/HorizontalBarChart';
 import StatisticsFilterModal from './StatisticsFilterModal';
 import {
   setStatisticsOption,
@@ -309,6 +310,13 @@ function Statistics() {
               {tagItems.length ? (
                 <BarChart title={translate('SeriesTags')} items={tagItems} />
               ) : null}
+            </div>
+
+            <div className={styles.charts}>
+              <HorizontalBarChart
+                title={translate('EpisodeQualitiesByCount')}
+                items={qualityItems}
+              />
             </div>
           </div>
         ) : null}
