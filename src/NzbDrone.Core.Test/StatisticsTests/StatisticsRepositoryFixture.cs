@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using FizzWare.NBuilder;
 using FluentAssertions;
 using NUnit.Framework;
@@ -49,7 +50,7 @@ public class StatisticsRepositoryFixture : DbTest<StatisticsRepository, Series>
         return series;
     }
 
-    private void GivenEpisode(int seriesId, bool monitored = true, DateTime? airDateUtc = null, int episodeFileId = 0, int seasonNumber = 1)
+    private int GivenEpisode(int seriesId, bool monitored = true, DateTime? airDateUtc = null, int episodeFileId = 0, int seasonNumber = 1)
     {
         var episode = Builder<Episode>.CreateNew()
                                       .With(e => e.SeriesId = seriesId)
@@ -60,10 +61,10 @@ public class StatisticsRepositoryFixture : DbTest<StatisticsRepository, Series>
                                       .With(e => e.EpisodeFileId = episodeFileId)
                                       .BuildNew();
 
-        Db.Insert(episode);
+        return Db.Insert(episode).Id;
     }
 
-    private void GivenEpisodeFile(int seriesId, long size, Quality quality = null)
+    private int GivenEpisodeFile(int seriesId, long size, Quality quality = null)
     {
         var episodeFile = Builder<EpisodeFile>.CreateNew()
                                               .With(f => f.SeriesId = seriesId)
@@ -73,7 +74,7 @@ public class StatisticsRepositoryFixture : DbTest<StatisticsRepository, Series>
                                               .With(f => f.Languages = new List<Language> { Language.English })
                                               .BuildNew();
 
-        Db.Insert(episodeFile);
+        return Db.Insert(episodeFile).Id;
     }
 
     private Tag GivenTag(string label)
@@ -692,5 +693,123 @@ public class StatisticsRepositoryFixture : DbTest<StatisticsRepository, Series>
         blurayStats.Quality.Should().Be(Quality.Bluray1080p);
         blurayStats.EpisodeFileCount.Should().Be(1);
         blurayStats.SizeOnDisk.Should().Be(400);
+    }
+
+    private Dictionary<EpisodeDownloadStatus, int> GetDownloadStatusCounts(Dictionary<int, EpisodeDownloadStatus> queued = null, StatisticsFilter filter = null)
+    {
+        return Subject.GetDownloadStatusCounts(queued ?? new Dictionary<int, EpisodeDownloadStatus>(), filter)
+                      .GroupBy(c => c.DownloadStatus)
+                      .ToDictionary(g => g.Key, g => g.Sum(c => c.EpisodeCount));
+    }
+
+    [Test]
+    public void should_return_no_download_status_counts_when_library_is_empty()
+    {
+        GetDownloadStatusCounts().Should().BeEmpty();
+    }
+
+    [Test]
+    public void should_count_every_episode_in_one_download_status()
+    {
+        var series = GivenSeries();
+        var unmonitoredSeries = GivenSeries(monitored: false);
+        var aired = DateTime.UtcNow.AddDays(-5);
+        var unaired = DateTime.UtcNow.AddDays(5);
+
+        // Downloaded, whatever the monitoring and air date
+        GivenEpisode(series.Id, airDateUtc: aired, episodeFileId: 1);
+        GivenEpisode(series.Id, airDateUtc: unaired, episodeFileId: 2);
+        GivenEpisode(unmonitoredSeries.Id, monitored: false, airDateUtc: aired, episodeFileId: 3);
+
+        // Missing, specials included
+        GivenEpisode(series.Id, airDateUtc: aired);
+        GivenEpisode(series.Id, airDateUtc: aired, seasonNumber: 0);
+
+        // Unmonitored, by episode or series, aired or not
+        GivenEpisode(series.Id, monitored: false, airDateUtc: aired);
+        GivenEpisode(series.Id, monitored: false, airDateUtc: unaired);
+        GivenEpisode(series.Id, monitored: false);
+        GivenEpisode(unmonitoredSeries.Id, airDateUtc: aired);
+
+        // Not aired, in the future or without an air date
+        GivenEpisode(series.Id, airDateUtc: unaired);
+        GivenEpisode(series.Id);
+
+        var counts = GetDownloadStatusCounts();
+
+        counts.Should().BeEquivalentTo(new Dictionary<EpisodeDownloadStatus, int>
+        {
+            { EpisodeDownloadStatus.Downloaded, 3 },
+            { EpisodeDownloadStatus.Missing, 2 },
+            { EpisodeDownloadStatus.Unmonitored, 4 },
+            { EpisodeDownloadStatus.NotAired, 2 }
+        });
+
+        counts.Values.Sum().Should().Be(Subject.GetLibraryStatistics().TotalEpisodeCount);
+    }
+
+    [Test]
+    public void should_count_queued_episodes_by_queue_status_before_library_status()
+    {
+        var series = GivenSeries();
+        var aired = DateTime.UtcNow.AddDays(-5);
+
+        var missing = GivenEpisode(series.Id, airDateUtc: aired);
+        var upgrade = GivenEpisode(series.Id, airDateUtc: aired, episodeFileId: 1);
+        var unmonitored = GivenEpisode(series.Id, monitored: false, airDateUtc: aired);
+        GivenEpisode(series.Id, airDateUtc: aired);
+
+        var counts = GetDownloadStatusCounts(new Dictionary<int, EpisodeDownloadStatus>
+        {
+            { missing, EpisodeDownloadStatus.Downloading },
+            { upgrade, EpisodeDownloadStatus.Downloading },
+            { unmonitored, EpisodeDownloadStatus.ImportBlocked },
+            { 99999, EpisodeDownloadStatus.Queued }
+        });
+
+        counts.Should().BeEquivalentTo(new Dictionary<EpisodeDownloadStatus, int>
+        {
+            { EpisodeDownloadStatus.Downloading, 2 },
+            { EpisodeDownloadStatus.ImportBlocked, 1 },
+            { EpisodeDownloadStatus.Missing, 1 }
+        });
+    }
+
+    [Test]
+    public void should_filter_download_status_counts_including_queued_episodes()
+    {
+        var standard = GivenSeries();
+        var anime = GivenSeries(seriesType: SeriesTypes.Anime);
+        var aired = DateTime.UtcNow.AddDays(-5);
+
+        var queued = new Dictionary<int, EpisodeDownloadStatus>
+        {
+            { GivenEpisode(standard.Id, airDateUtc: aired), EpisodeDownloadStatus.Downloading },
+            { GivenEpisode(anime.Id, airDateUtc: aired), EpisodeDownloadStatus.Downloading }
+        };
+
+        GivenEpisode(standard.Id, airDateUtc: aired);
+
+        GetDownloadStatusCounts(queued, new StatisticsFilter { SeriesTypes = new List<SeriesTypes> { SeriesTypes.Anime } })
+            .Should().BeEquivalentTo(new Dictionary<EpisodeDownloadStatus, int> { { EpisodeDownloadStatus.Downloading, 1 } });
+    }
+
+    [Test]
+    public void should_group_download_status_counts_by_profile_and_quality()
+    {
+        var series = GivenSeries(qualityProfileId: 7);
+        var fileId = GivenEpisodeFile(series.Id, 100, Quality.Bluray1080p);
+
+        // Two episodes in one file, and one whose file record is gone
+        GivenEpisode(series.Id, episodeFileId: fileId);
+        GivenEpisode(series.Id, episodeFileId: fileId);
+        GivenEpisode(series.Id, episodeFileId: fileId + 100);
+
+        var counts = Subject.GetDownloadStatusCounts(new Dictionary<int, EpisodeDownloadStatus>());
+
+        counts.Should().HaveCount(2);
+        counts.Should().OnlyContain(c => c.DownloadStatus == EpisodeDownloadStatus.Downloaded && c.QualityProfileId == 7);
+        counts.Single(c => c.QualityId == Quality.Bluray1080p.Id).EpisodeCount.Should().Be(2);
+        counts.Single(c => c.QualityId == null).EpisodeCount.Should().Be(1);
     }
 }

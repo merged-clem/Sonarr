@@ -23,6 +23,7 @@ public class LibraryStatistics
     public int UnairedEpisodeCount { get; set; }
     public int EpisodeFileCount { get; set; }
     public long SizeOnDisk { get; set; }
+    public List<DownloadStatusStatistics> DownloadStatusStatistics { get; set; }
     public List<QualityProfileStatistics> QualityProfileStatistics { get; set; }
     public List<QualityStatistics> QualityStatistics { get; set; }
     public List<TagStatistics> TagStatistics { get; set; }

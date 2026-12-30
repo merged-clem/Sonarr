@@ -16,6 +16,7 @@ import translate from 'Utilities/String/translate';
 import BarChart, { BarChartItem } from './Charts/BarChart';
 import DoughnutChart, { DoughnutChartItem } from './Charts/DoughnutChart';
 import HorizontalBarChart from './Charts/HorizontalBarChart';
+import DownloadStatusBreakdown from './DownloadStatusBreakdown';
 import StatisticsFilterModal from './StatisticsFilterModal';
 import {
   setStatisticsOption,
@@ -155,43 +156,6 @@ function Statistics() {
     ];
   }, [colors, data]);
 
-  const episodeItems = useMemo<DoughnutChartItem[]>(() => {
-    if (!data) {
-      return [];
-    }
-
-    const otherCount = Math.max(
-      0,
-      data.totalEpisodeCount -
-        data.downloadedEpisodeCount -
-        data.missingEpisodeCount -
-        data.unairedEpisodeCount
-    );
-
-    return [
-      {
-        label: translate('Downloaded'),
-        value: data.downloadedEpisodeCount,
-        color: colors.successColor,
-      },
-      {
-        label: translate('Missing'),
-        value: data.missingEpisodeCount,
-        color: colors.dangerColor,
-      },
-      {
-        label: translate('Unaired'),
-        value: data.unairedEpisodeCount,
-        color: colors.palette[6],
-      },
-      {
-        label: translate('Unmonitored'),
-        value: otherCount,
-        color: colors.grayColor,
-      },
-    ];
-  }, [colors, data]);
-
   const qualityProfileItems = useMemo<BarChartItem[]>(() => {
     if (!data) {
       return [];
@@ -279,6 +243,8 @@ function Statistics() {
           <div className={styles.chartsContainer}>
             <StatisticsSummary items={summaryItems} />
 
+            <DownloadStatusBreakdown items={data.downloadStatusStatistics} />
+
             <div className={styles.charts}>
               <DoughnutChart
                 title={translate('SeriesByStatus')}
@@ -288,11 +254,6 @@ function Statistics() {
               <DoughnutChart
                 title={translate('SeriesType')}
                 items={typeItems}
-              />
-
-              <DoughnutChart
-                title={translate('Episodes')}
-                items={episodeItems}
               />
             </div>
 
