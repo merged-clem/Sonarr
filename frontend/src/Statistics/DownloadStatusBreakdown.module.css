@@ -1,0 +1,95 @@
+.breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.details,
+.empty {
+  padding: 15px;
+  min-width: 0;
+  border-radius: 3px;
+  background-color: var(--cardBackgroundColor);
+  box-shadow: 0 0 10px 1px var(--cardShadowColor);
+  color: var(--textColor);
+}
+
+.details {
+  flex: 2 1 480px;
+}
+
+.title {
+  margin-bottom: 10px;
+  font-weight: 300;
+  font-size: 18px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 5px 0;
+    border-bottom: 1px solid var(--borderColor);
+    text-align: left;
+    font-weight: normal;
+  }
+
+  thead th {
+    color: var(--helpTextColor);
+    font-size: 13px;
+  }
+
+  tfoot th,
+  tfoot td {
+    border-bottom: 0;
+    font-weight: bold;
+  }
+
+  tbody th {
+    position: relative;
+    padding-left: 18px;
+  }
+
+  .number {
+    padding-left: 15px;
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.swatch {
+  position: absolute;
+  top: 12px;
+  left: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.label {
+  margin-right: 10px;
+}
+
+.description,
+.note {
+  color: var(--helpTextColor);
+  font-size: 12px;
+}
+
+.zero .label,
+.zero .number {
+  color: var(--helpTextColor);
+}
+
+.note {
+  margin-top: 5px;
+}
+
+@media (--breakpointSmall) {
+  .description {
+    display: block;
+  }
+}

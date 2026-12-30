@@ -24,6 +24,8 @@ const useChartColors = (): ChartColors => {
   const warningColor = useThemeColor('warningColor');
   const purple = useThemeColor('purple');
   const pink = useThemeColor('pink');
+  const torrentColor = useThemeColor('torrentColor');
+  const usenetColor = useThemeColor('usenetColor');
   const colorImpairedGradient = useThemeColor('colorImpairedGradient');
 
   return useMemo(() => {
@@ -40,6 +42,8 @@ const useChartColors = (): ChartColors => {
         pink,
         themeAlternateBlue,
         gray,
+        torrentColor,
+        usenetColor,
       ],
       successColor,
       dangerColor,
@@ -58,6 +62,8 @@ const useChartColors = (): ChartColors => {
     warningColor,
     purple,
     pink,
+    torrentColor,
+    usenetColor,
     colorImpairedGradient,
   ]);
 };

@@ -24,6 +24,7 @@ public class StatisticsResource : RestResource
     public int UnairedEpisodeCount { get; set; }
     public int EpisodeFileCount { get; set; }
     public long SizeOnDisk { get; set; }
+    public required List<DownloadStatusStatisticsResource> DownloadStatusStatistics { get; set; }
     public required List<QualityProfileStatisticsResource> QualityProfileStatistics { get; set; }
     public required List<QualityStatisticsResource> QualityStatistics { get; set; }
     public required List<TagStatisticsResource> TagStatistics { get; set; }
@@ -54,6 +55,7 @@ public static class StatisticsResourceMapper
             UnairedEpisodeCount = model.UnairedEpisodeCount,
             EpisodeFileCount = model.EpisodeFileCount,
             SizeOnDisk = model.SizeOnDisk,
+            DownloadStatusStatistics = model.DownloadStatusStatistics.ConvertAll(DownloadStatusStatisticsResourceMapper.MapToResource),
             QualityProfileStatistics = model.QualityProfileStatistics.ConvertAll(QualityProfileStatisticsResourceMapper.MapToResource),
             QualityStatistics = model.QualityStatistics.ConvertAll(QualityStatisticsResourceMapper.MapToResource),
             TagStatistics = model.TagStatistics.ConvertAll(TagStatisticsResourceMapper.MapToResource)

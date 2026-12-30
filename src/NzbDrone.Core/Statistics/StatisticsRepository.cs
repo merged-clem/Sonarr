@@ -12,6 +12,7 @@ namespace NzbDrone.Core.Statistics;
 public interface IStatisticsRepository
 {
     LibraryStatistics GetLibraryStatistics(StatisticsFilter filter = null);
+    List<DownloadStatusCounts> GetDownloadStatusCounts(Dictionary<int, EpisodeDownloadStatus> queuedEpisodes, StatisticsFilter filter = null);
 }
 
 public class StatisticsRepository : IStatisticsRepository
@@ -23,6 +24,10 @@ public class StatisticsRepository : IStatisticsRepository
     private const string _selectTagsTemplate = "SELECT /**select**/ FROM \"Tags\" /**join**/ /**innerjoin**/ /**leftjoin**/ /**where**/ /**groupby**/ /**having**/ /**orderby**/";
 
     private readonly IMainDatabase _database;
+
+    private string FileQualityExpression => _database.DatabaseType == DatabaseType.PostgreSQL
+        ? @"(""EpisodeFiles"".""Quality""::json->>'quality')::int"
+        : @"CAST(JSON_EXTRACT(""EpisodeFiles"".""Quality"", '$.quality') AS INTEGER)";
 
     public StatisticsRepository(IMainDatabase database)
     {
@@ -76,6 +81,12 @@ public class StatisticsRepository : IStatisticsRepository
             QualityStatistics = MapQualityStatistics(qualityCounts),
             TagStatistics = MapTagStatistics(tagCounts, tagFileCounts)
         };
+    }
+
+    // Grouped by profile and quality so the caller can apply the quality cutoff
+    public List<DownloadStatusCounts> GetDownloadStatusCounts(Dictionary<int, EpisodeDownloadStatus> queuedEpisodes, StatisticsFilter filter = null)
+    {
+        return Query<DownloadStatusCounts>(DownloadStatusBuilder(DateTime.UtcNow, queuedEpisodes, BuildSeriesFilter(filter)), _selectEpisodesTemplate);
     }
 
     private SeriesFilter BuildSeriesFilter(StatisticsFilter filter)
@@ -346,6 +357,40 @@ public class StatisticsRepository : IStatisticsRepository
         return builder;
     }
 
+    // The first matching WHEN decides the status: the queue, then the file, then monitoring, then the air date
+    private SqlBuilder DownloadStatusBuilder(DateTime currentDate, Dictionary<int, EpisodeDownloadStatus> queuedEpisodes, SeriesFilter seriesFilter)
+    {
+        var parameters = new DynamicParameters();
+        parameters.Add("currentDate", currentDate, null);
+
+        var trueIndicator = _database.DatabaseType == DatabaseType.PostgreSQL ? "true" : "1";
+
+        // Ids are inlined because a full queue can exceed the database's parameter limit
+        var queuedConditions = queuedEpisodes.GroupBy(q => q.Value, q => q.Key)
+                                             .Select(g => $@"WHEN ""Episodes"".""Id"" IN ({string.Join(",", g)}) THEN {(int)g.Key}");
+
+        var builder = new SqlBuilder(_database.DatabaseType)
+            .Select($@"CASE {string.Join(" ", queuedConditions)}
+                         WHEN ""Episodes"".""EpisodeFileId"" > 0 THEN {(int)EpisodeDownloadStatus.Downloaded}
+                         WHEN ""Episodes"".""Monitored"" <> {trueIndicator} OR ""Series"".""Monitored"" <> {trueIndicator} THEN {(int)EpisodeDownloadStatus.Unmonitored}
+                         WHEN ""Episodes"".""AirDateUtc"" <= @currentDate THEN {(int)EpisodeDownloadStatus.Missing}
+                         ELSE {(int)EpisodeDownloadStatus.NotAired} END AS ""DownloadStatus"",
+                         ""Series"".""QualityProfileId"" AS ""QualityProfileId"",
+                         {FileQualityExpression} AS ""QualityId"",
+                         COUNT(*) AS ""EpisodeCount""",
+                parameters)
+            .Join<Episode, Series>((e, s) => e.SeriesId == s.Id)
+            .LeftJoin<Episode, EpisodeFile>((e, f) => e.EpisodeFileId == f.Id)
+            .GroupBy(@"""DownloadStatus"", ""Series"".""QualityProfileId"", ""QualityId""");
+
+        if (seriesFilter != null)
+        {
+            builder.Where(seriesFilter.Condition, seriesFilter.Parameters);
+        }
+
+        return builder;
+    }
+
     private SqlBuilder EpisodeFilesBuilder(SeriesFilter seriesFilter)
     {
         var builder = new SqlBuilder(_database.DatabaseType)
@@ -443,15 +488,11 @@ public class StatisticsRepository : IStatisticsRepository
 
     private SqlBuilder EpisodeFilesPerQualityBuilder(SeriesFilter seriesFilter)
     {
-        var qualityExpression = _database.DatabaseType == DatabaseType.PostgreSQL
-            ? @"(""EpisodeFiles"".""Quality""::json->>'quality')::int"
-            : @"CAST(JSON_EXTRACT(""EpisodeFiles"".""Quality"", '$.quality') AS INTEGER)";
-
         var builder = new SqlBuilder(_database.DatabaseType)
-            .Select($@"{qualityExpression} AS QualityId,
+            .Select($@"{FileQualityExpression} AS QualityId,
                         COUNT(*) AS EpisodeFileCount,
                         COALESCE(SUM(COALESCE(""EpisodeFiles"".""Size"", 0)), 0) AS SizeOnDisk")
-            .GroupBy(qualityExpression);
+            .GroupBy(FileQualityExpression);
 
         if (seriesFilter != null)
         {

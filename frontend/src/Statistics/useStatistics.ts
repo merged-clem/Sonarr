@@ -33,6 +33,23 @@ export interface TagStatistics {
   sizeOnDisk: number;
 }
 
+export type EpisodeDownloadStatus =
+  | 'downloaded'
+  | 'downloadedBelowCutoff'
+  | 'downloading'
+  | 'queued'
+  | 'waitingToImport'
+  | 'importBlocked'
+  | 'failedOrWarning'
+  | 'missing'
+  | 'unmonitored'
+  | 'notAired';
+
+export interface DownloadStatusStatistics {
+  status: EpisodeDownloadStatus;
+  episodeCount: number;
+}
+
 export interface Statistics {
   seriesCount: number;
   monitoredSeriesCount: number;
@@ -53,6 +70,7 @@ export interface Statistics {
   unairedEpisodeCount: number;
   episodeFileCount: number;
   sizeOnDisk: number;
+  downloadStatusStatistics: DownloadStatusStatistics[];
   qualityProfileStatistics: QualityProfileStatistics[];
   qualityStatistics: QualityStatistics[];
   tagStatistics: TagStatistics[];
