@@ -39,7 +39,7 @@ RUN printf '%s\n' \
       "PackageVersion=$PACKAGE_VERSION" \
       "PackageAuthor=personal fork" \
       "UpdateMethod=docker" \
-      "UpdateMethodMessage=This is a personal fork. To update it, build a new image and import the .tar." \
+      "UpdateMethodMessage=This is a personal fork. To update it, pull the new Docker image and recreate the container." \
       "Branch=develop" \
       > /app/sonarr/package_info
 COPY --chmod=755 distribution/docker-fork/entrypoint.sh /entrypoint.sh
@@ -57,7 +57,8 @@ ENV PUID=911 PGID=911 UMASK=022 TZ=Etc/UTC \
 
 LABEL org.opencontainers.image.title="Sonarr (personal fork)" \
       org.opencontainers.image.version="$PACKAGE_VERSION" \
-      org.opencontainers.image.licenses="GPL-3.0"
+      org.opencontainers.image.licenses="GPL-3.0" \
+      org.opencontainers.image.source="https://github.com/merged-clem/Sonarr"
 
 EXPOSE 8989
 VOLUME /config

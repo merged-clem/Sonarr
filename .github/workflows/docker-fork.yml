@@ -1,0 +1,145 @@
+# Tests this fork and publishes distribution/docker-fork to Docker Hub as
+# <DOCKERHUB_USERNAME>/sonarr:latest and :<commit>. Kept in its own file so upstream merges stay easy.
+# Needs the repository secrets DOCKERHUB_USERNAME and DOCKERHUB_TOKEN.
+name: Publish fork image
+
+# No pull_request trigger: nothing from a pull request can publish or read the secrets.
+on:
+  push:
+    branches:
+      - develop
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One publish at a time, so an older run cannot finish last and take over "latest"
+concurrency:
+  group: docker-fork-publish
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    name: Check Docker Hub secrets
+    if: github.repository == 'merged-clem/Sonarr' && github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - name: Require the secrets
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          missing=""
+          [ -n "$DOCKERHUB_USERNAME" ] || missing="DOCKERHUB_USERNAME"
+          [ -n "$DOCKERHUB_TOKEN" ] || missing="$missing DOCKERHUB_TOKEN"
+          if [ -n "$missing" ]; then
+            echo "::error title=Missing Docker Hub secrets::Not set:$missing. Add them under Settings > Secrets and variables > Actions. Nothing was published."
+            exit 1
+          fi
+
+  backend:
+    name: Backend unit tests
+    needs: preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Build
+        run: >-
+          dotnet msbuild -restore src/Sonarr.sln -p:SelfContained=true -p:Configuration=Release -p:Platform=Posix
+          -p:RuntimeIdentifiers=linux-x64 -p:EnableWindowsTargeting=true -p:RunAnalyzers=false
+          -p:EnforceCodeStyleInBuild=false -t:PublishAllRids
+
+      # The same tests and filter as the Linux leg of upstream's Build workflow
+      - name: Unit tests
+        run: |
+          tests=_tests/net10.0/linux-x64/publish
+          chmod +x "$tests/Sonarr.Test.Dummy" "$tests/ffprobe"
+          dotnet test "$tests"/Sonarr.*.Test.dll \
+            --filter "TestCategory!=ManualTest&TestCategory!=WINDOWS&TestCategory!=IntegrationTest&TestCategory!=AutomationTest"
+
+  frontend:
+    name: Frontend checks
+    needs: preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+          package-manager-cache: false
+
+      - name: Install
+        run: yarn install --frozen-lockfile --network-timeout 600000
+
+      - name: Lint
+        run: yarn lint
+
+      - name: Stylelint
+        run: yarn stylelint -f github
+
+      # The UI itself is built as part of the image below
+      - name: Typecheck
+        run: yarn typecheck
+
+  publish:
+    name: Build and push image
+    needs: [backend, frontend]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # build.sh is the one place that knows the version scheme and the build arguments.
+      # It runs before the login, so no credentials are on the runner during the build.
+      - name: Build
+        env:
+          IMAGE: local/sonarr
+          SAVE_TAR: "0"
+        run: distribution/docker-fork/build.sh
+
+      - name: Push
+        shell: bash
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          printf '%s' "$DOCKERHUB_TOKEN" | docker login --username "$DOCKERHUB_USERNAME" --password-stdin
+
+          repository="$DOCKERHUB_USERNAME/sonarr"
+          sha=$(git rev-parse --short=10 HEAD)
+          docker tag local/sonarr:latest "$repository:$sha"
+          docker push "$repository:$sha"
+
+          # Re-running an old run must not move "latest" back to old code. The database
+          # may already have been migrated by a newer image.
+          head=$(git ls-remote origin refs/heads/develop | cut -f1)
+          if [ "$head" = "$GITHUB_SHA" ]; then
+            docker tag local/sonarr:latest "$repository:latest"
+            docker push "$repository:latest"
+            echo "Pushed \`sonarr:$sha\` and \`sonarr:latest\`." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::notice::develop has moved on since this commit. Pushed :$sha only, latest is unchanged."
+            echo "Pushed \`sonarr:$sha\` only." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+          docker logout
