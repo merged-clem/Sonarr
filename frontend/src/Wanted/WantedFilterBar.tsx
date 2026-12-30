@@ -9,7 +9,10 @@ import React, {
 import TextInput from 'Components/Form/TextInput';
 import Icon from 'Components/Icon';
 import Button from 'Components/Link/Button';
+import ShortcutHint from 'Components/ShortcutHint';
 import { CustomFilter, Filter, PropertyFilter } from 'Filters/Filter';
+import useFocusShortcut from 'Helpers/Hooks/useFocusShortcut';
+import { ShortcutKey } from 'Helpers/Hooks/useKeyboardShortcuts';
 import { icons, kinds, sizes } from 'Helpers/Props';
 import { SeriesType } from 'Series/Series';
 import { InputChanged } from 'typings/inputs';
@@ -98,6 +101,7 @@ interface FilterInputProps {
   placeholder?: string;
   value?: string;
   hasError?: boolean;
+  shortcutKey?: ShortcutKey;
   onCommit: (value: string) => void;
 }
 
@@ -107,11 +111,15 @@ function FilterInput({
   name,
   label,
   value = '',
+  shortcutKey,
   onCommit,
   ...otherProps
 }: FilterInputProps) {
   const [draft, setDraft] = useState(value);
   const timeout = useRef<ReturnType<typeof setTimeout>>();
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useFocusShortcut(shortcutKey, inputRef);
 
   const handleChange = useCallback(
     ({ value: newValue }: InputChanged<string>) => {
@@ -134,11 +142,15 @@ function FilterInput({
       <span className={styles.hiddenLabel}>{label}</span>
       <TextInput
         {...otherProps}
+        ref={inputRef}
         className={classNames(styles.input, draft && styles.activeInput)}
         name={name}
         value={draft}
         onChange={handleChange}
       />
+      {shortcutKey ? (
+        <ShortcutHint shortcutKey={shortcutKey} isInInput={true} />
+      ) : null}
     </label>
   );
 }
@@ -318,6 +330,7 @@ function WantedFilterBar({
           label={translate('SeriesTitle')}
           placeholder={translate('SeriesTitleFilterPlaceholder')}
           value={seriesTitle}
+          shortcutKey="focusPageFilter"
           onCommit={handleSeriesTitleCommit}
         />
       </FilterGroup>

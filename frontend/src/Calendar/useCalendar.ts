@@ -7,6 +7,7 @@ import { Filter, FilterBuilderProp } from 'Filters/Filter';
 import { useCustomFiltersList } from 'Filters/useCustomFilters';
 import useApiQuery from 'Helpers/Hooks/useApiQuery';
 import { filterBuilderValueTypes } from 'Helpers/Props';
+import { useMultipleSeries } from 'Series/useSeries';
 import { useUiSettingsValues } from 'Settings/UI/useUiSettings';
 import { CalendarItem } from 'typings/Calendar';
 import findSelectedFilters from 'Utilities/Filter/findSelectedFilters';
@@ -143,13 +144,32 @@ const useCalendar = () => {
     setEpisodeQueryKey('calendar', queryKey);
   }, [queryKey]);
 
+  const filterSeries = useCalendarFilterSeries();
+
+  const data = useMemo(() => {
+    const items = result.data ?? [];
+
+    if (!filterSeries.length) {
+      return items;
+    }
+
+    const seriesIds = new Set(filterSeries.map(({ id }) => id));
+
+    return items.filter(({ seriesId }) => seriesIds.has(seriesId));
+  }, [result.data, filterSeries]);
+
   return {
     ...result,
-    data: result.data ?? [],
+    data,
   };
 };
 
 export default useCalendar;
+
+// Leaves out series that were deleted since they were selected
+export const useCalendarFilterSeries = () => {
+  return useMultipleSeries(useCalendarOption('seriesIds'));
+};
 
 export const useCalendarPage = () => {
   const dayCount = useCalendarDayCount();

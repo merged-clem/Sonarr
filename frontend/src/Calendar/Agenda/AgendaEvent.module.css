@@ -153,6 +153,12 @@
   pointer-events: all;
 }
 
+.status {
+  composes: label from 'Components/Label.module.css';
+
+  flex-shrink: 0;
+  margin-left: auto;
+}
 
 @keyframes agendaNowPulse {
   0% { opacity: 1; }
@@ -202,6 +208,10 @@
 
   .seriesTitle {
     white-space: normal;
+  }
+
+  .status {
+    margin: 4px 0 0;
   }
 
   .episodeSeparator {
