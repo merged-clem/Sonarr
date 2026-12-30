@@ -42,6 +42,7 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport.Manual
         private readonly IMediaFileService _mediaFileService;
         private readonly ICustomFormatCalculationService _formatCalculator;
         private readonly ILocalEpisodeCustomFormatCalculationService _localEpisodeFormatCalculator;
+        private readonly IYearSeasonEpisodeMatcher _yearSeasonEpisodeMatcher;
         private readonly IEventAggregator _eventAggregator;
         private readonly Logger _logger;
 
@@ -58,6 +59,7 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport.Manual
                                    IMediaFileService mediaFileService,
                                    ILocalEpisodeCustomFormatCalculationService localEpisodeFormatCalculator,
                                    ICustomFormatCalculationService formatCalculator,
+                                   IYearSeasonEpisodeMatcher yearSeasonEpisodeMatcher,
                                    IEventAggregator eventAggregator,
                                    Logger logger)
         {
@@ -74,6 +76,7 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport.Manual
             _mediaFileService = mediaFileService;
             _localEpisodeFormatCalculator = localEpisodeFormatCalculator;
             _formatCalculator = formatCalculator;
+            _yearSeasonEpisodeMatcher = yearSeasonEpisodeMatcher;
             _eventAggregator = eventAggregator;
             _logger = logger;
         }
@@ -107,7 +110,7 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport.Manual
                         Languages = new List<Language> { Language.Unknown },
                         Size = _diskProvider.GetFileSize(file),
                         Rejections = Enumerable.Empty<ImportRejection>()
-                    }));
+                    }).Select(ApplyYearSeasonMatch));
             }
 
             return items;
@@ -152,6 +155,12 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport.Manual
             {
                 languageParse = new List<Language> { series.OriginalLanguage };
                 _logger.Debug("Language couldn't be parsed from release, falling back to series original language: {0}", series.OriginalLanguage.Name);
+            }
+
+            if (episodeIds.Empty() && seasonNumber.HasValue && downloadId.IsNullOrWhiteSpace())
+            {
+                // The user picked a season, fill in the episodes if the file belongs to that season
+                episodeIds = FindYearSeasonEpisodes(series, path).Where(e => e.SeasonNumber == seasonNumber).Select(e => e.Id).ToList();
             }
 
             if (episodeIds.Any())
@@ -291,7 +300,7 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport.Manual
             var seriesFiles = _diskScanService.FilterPaths(rootFolder, _diskScanService.GetVideoFiles(baseFolder).ToList());
             var decisions = _importDecisionMaker.GetImportDecisions(seriesFiles, series, downloadClientItem, downloadClientItemInfo, folderInfo, SceneSource(series, baseFolder), filterExistingFiles);
 
-            return decisions.Select(decision => MapItem(decision, rootFolder, downloadId, directoryInfo.Name)).ToList();
+            return decisions.Select(decision => MapItem(ApplyYearSeasonMatch(decision, downloadId), rootFolder, downloadId, directoryInfo.Name)).ToList();
         }
 
         private ManualImportItem ProcessFile(string rootFolder, string baseFolder, string file, string downloadId, Series series = null)
@@ -373,7 +382,7 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport.Manual
 
                 if (importDecisions.Any())
                 {
-                    return MapItem(importDecisions.First(), rootFolder, downloadId, null);
+                    return MapItem(ApplyYearSeasonMatch(importDecisions.First(), downloadId), rootFolder, downloadId, null);
                 }
             }
             catch (Exception ex)
@@ -408,6 +417,54 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport.Manual
             }
 
             return items;
+        }
+
+        private List<Episode> FindYearSeasonEpisodes(Series series, string path)
+        {
+            return _yearSeasonEpisodeMatcher.FindEpisodes(series, path, Parser.Parser.ParsePath(path)) ?? new List<Episode>();
+        }
+
+        // Files in the series folder were already checked while making the decision, this is for untracked files elsewhere on disk
+        private ImportDecision ApplyYearSeasonMatch(ImportDecision decision, string downloadId)
+        {
+            var localEpisode = decision.LocalEpisode;
+
+            if (localEpisode.Episodes.Any() || localEpisode.ExistingFile || downloadId.IsNotNullOrWhiteSpace())
+            {
+                return decision;
+            }
+
+            var episodes = FindYearSeasonEpisodes(localEpisode.Series, localEpisode.Path);
+
+            if (episodes.Empty())
+            {
+                return decision;
+            }
+
+            localEpisode.Episodes = episodes;
+            _localEpisodeFormatCalculator.UpdateEpisodeCustomFormats(localEpisode);
+
+            return _importDecisionMaker.GetDecision(localEpisode, null);
+        }
+
+        // Unmapped files are listed without parsing them, so fill in what reprocessing would have returned
+        private ManualImportItem ApplyYearSeasonMatch(ManualImportItem item)
+        {
+            var episodes = FindYearSeasonEpisodes(item.Series, item.Path);
+
+            if (episodes.Any())
+            {
+                var languages = LanguageParser.ParseLanguages(item.Path);
+
+                item.SeasonNumber = episodes.First().SeasonNumber;
+                item.Episodes = episodes;
+                item.ReleaseGroup = Parser.ReleaseGroupParser.ParseReleaseGroup(item.Path);
+                item.Quality = QualityParser.ParseQuality(item.Path);
+                item.Languages = languages.All(l => l == Language.Unknown) ? new List<Language> { item.Series.OriginalLanguage } : languages;
+                item.ReleaseType = episodes.Count > 1 ? ReleaseType.MultiEpisode : ReleaseType.SingleEpisode;
+            }
+
+            return item;
         }
 
         private bool SceneSource(Series series, string folder)

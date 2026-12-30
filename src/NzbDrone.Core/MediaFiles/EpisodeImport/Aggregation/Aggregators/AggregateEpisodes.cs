@@ -13,15 +13,23 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport.Aggregation.Aggregators
         public int Order => 1;
 
         private readonly IParsingService _parsingService;
+        private readonly IYearSeasonEpisodeMatcher _yearSeasonEpisodeMatcher;
 
-        public AggregateEpisodes(IParsingService parsingService)
+        public AggregateEpisodes(IParsingService parsingService, IYearSeasonEpisodeMatcher yearSeasonEpisodeMatcher)
         {
             _parsingService = parsingService;
+            _yearSeasonEpisodeMatcher = yearSeasonEpisodeMatcher;
         }
 
         public LocalEpisode Aggregate(LocalEpisode localEpisode, DownloadClientItem downloadClientItem)
         {
             localEpisode.Episodes = GetEpisodes(localEpisode);
+
+            // Only for files already in the series folder, new downloads must keep matching the normal way
+            if (localEpisode.Episodes.Empty() && downloadClientItem == null && localEpisode.Series.Path.IsParentPath(localEpisode.Path))
+            {
+                localEpisode.Episodes = _yearSeasonEpisodeMatcher.FindEpisodes(localEpisode.Series, localEpisode.Path, localEpisode.FileEpisodeInfo);
+            }
 
             return localEpisode;
         }
