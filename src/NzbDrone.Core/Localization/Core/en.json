@@ -774,6 +774,7 @@
   "EpisodeNumbers": "Episode Number(s)",
   "EpisodeProgress": "Episode Progress",
   "EpisodeQualities": "Episode Qualities",
+  "EpisodeQualitiesByCount": "Episode Qualities by Count",
   "EpisodeRequested": "Episode Requested",
   "EpisodeSearchResultsLoadError": "Unable to load results for this episode search. Try again later",
   "EpisodeTitle": "Episode Title",
