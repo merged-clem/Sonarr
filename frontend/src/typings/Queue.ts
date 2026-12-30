@@ -1,6 +1,7 @@
 import ModelBase from 'App/ModelBase';
 import DownloadProtocol from 'DownloadClient/DownloadProtocol';
 import Episode from 'Episode/Episode';
+import { EpisodeDisplayStatus } from 'Episode/Status/episodeDisplayStatus';
 import Language from 'Language/Language';
 import { QualityModel } from 'Quality/Quality';
 import { CustomFormat } from 'Settings/CustomFormats/CustomFormats/useCustomFormats';
@@ -40,6 +41,7 @@ interface Queue extends ModelBase {
   estimatedCompletionTime: string;
   added?: string;
   status: string;
+  displayStatus: EpisodeDisplayStatus;
   trackedDownloadStatus: QueueTrackedDownloadStatus;
   trackedDownloadState: QueueTrackedDownloadState;
   statusMessages: StatusMessage[];

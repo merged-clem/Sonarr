@@ -8,6 +8,7 @@ using NzbDrone.Common.Instrumentation.Extensions;
 using NzbDrone.Core.Datastore;
 using NzbDrone.Core.DecisionEngine;
 using NzbDrone.Core.Download;
+using NzbDrone.Core.Download.Pending;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Queue;
 using NzbDrone.Core.Tv;
@@ -23,6 +24,7 @@ namespace NzbDrone.Core.IndexerSearch
         private readonly IEpisodeService _episodeService;
         private readonly IEpisodeCutoffService _episodeCutoffService;
         private readonly IQueueService _queueService;
+        private readonly IPendingReleaseService _pendingReleaseService;
         private readonly Logger _logger;
 
         public EpisodeSearchService(ISearchForReleases releaseSearchService,
@@ -30,6 +32,7 @@ namespace NzbDrone.Core.IndexerSearch
                                     IEpisodeService episodeService,
                                     IEpisodeCutoffService episodeCutoffService,
                                     IQueueService queueService,
+                                    IPendingReleaseService pendingReleaseService,
                                     Logger logger)
         {
             _releaseSearchService = releaseSearchService;
@@ -37,6 +40,7 @@ namespace NzbDrone.Core.IndexerSearch
             _episodeService = episodeService;
             _episodeCutoffService = episodeCutoffService;
             _queueService = queueService;
+            _pendingReleaseService = pendingReleaseService;
             _logger = logger;
         }
 
@@ -159,7 +163,7 @@ namespace NzbDrone.Core.IndexerSearch
                     pagingSpec.FilterExpressions.Add(e => message.SeriesType.Contains(e.Series.SeriesType));
                 }
 
-                episodes = _episodeService.EpisodesWithoutFiles(pagingSpec, message.IncludeSpecials || message.Filter.HasSpecials(), message.SeriesTags).Records.ToList();
+                episodes = _episodeService.EpisodesWithoutFiles(pagingSpec, message.IncludeSpecials || message.Filter.HasSpecials(), message.SeriesTags, GetStatusQuery(message.Filter)).Records.ToList();
             }
 
             var queue = GetQueuedEpisodeIds();
@@ -203,11 +207,16 @@ namespace NzbDrone.Core.IndexerSearch
                 pagingSpec.FilterExpressions.Add(e => message.SeriesType.Contains(e.Series.SeriesType));
             }
 
-            var episodes = _episodeCutoffService.EpisodesWhereCutoffUnmet(pagingSpec, message.SeriesTags, message.Quality, null, message.Filter.HasSpecials()).Records.ToList();
+            var episodes = _episodeCutoffService.EpisodesWhereCutoffUnmet(pagingSpec, message.SeriesTags, message.Quality, GetStatusQuery(message.Filter), message.Filter.HasSpecials()).Records.ToList();
             var queue = GetQueuedEpisodeIds();
             var cutoffUnmet = episodes.Where(e => !queue.Contains(e.Id)).ToList();
 
             SearchForBulkEpisodes(cutoffUnmet, monitored && !message.Filter.IncludeUnmonitored, message.Trigger == CommandTrigger.Manual).GetAwaiter().GetResult();
+        }
+
+        private EpisodeStatusQuery GetStatusQuery(WantedEpisodeFilter filter)
+        {
+            return new EpisodeStatusQuery(_queueService.GetQueue().Concat(_pendingReleaseService.GetPendingQueue()), filter.Statuses);
         }
 
         private List<int> GetQueuedEpisodeIds()

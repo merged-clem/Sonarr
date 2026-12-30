@@ -9,6 +9,7 @@ using NzbDrone.Core.Languages;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MediaFiles.MediaInfo;
 using NzbDrone.Core.Qualities;
+using NzbDrone.Core.Queue;
 using NzbDrone.Core.Test.Framework;
 using NzbDrone.Core.Tv;
 
@@ -83,12 +84,17 @@ namespace NzbDrone.Core.Test.TvTests.EpisodeRepositoryTests
             return new PagingSpec<Episode> { Page = page, PageSize = pageSize, SortKey = sortKey, SortDirection = direction };
         }
 
+        private static EpisodeStatusQuery InQueue(List<int> episodeIds)
+        {
+            return new EpisodeStatusQuery((episodeIds ?? []).Select(id => new Queue.Queue { Status = QueueStatus.Queued, Episodes = [new Episode { Id = id }] }));
+        }
+
         private List<int> Missing(WantedEpisodeFilter filter, List<int> queued = null, bool monitored = true)
         {
             var spec = Spec();
             filter.Apply(spec, monitored, queued ?? []);
 
-            var result = Subject.EpisodesWithoutFiles(spec, true, null, queued);
+            var result = Subject.EpisodesWithoutFiles(spec, true, null, InQueue(queued));
 
             result.TotalRecords.Should().Be(result.Records.Count);
 
@@ -97,12 +103,12 @@ namespace NzbDrone.Core.Test.TvTests.EpisodeRepositoryTests
 
         private List<int> Sorted(string sortKey, SortDirection direction, List<int> queued = null)
         {
-            return Subject.EpisodesWithoutFiles(Spec(sortKey, direction), true, null, queued).Records.Select(e => e.Id).ToList();
+            return Subject.EpisodesWithoutFiles(Spec(sortKey, direction), true, null, InQueue(queued)).Records.Select(e => e.Id).ToList();
         }
 
         private List<int> SortedCutoff(string sortKey, SortDirection direction, List<int> queued = null)
         {
-            return Subject.EpisodesWhereCutoffUnmet(Spec(sortKey, direction), _qualitiesBelowCutoff, false, null, null, queued).Records.Select(e => e.Id).ToList();
+            return Subject.EpisodesWhereCutoffUnmet(Spec(sortKey, direction), _qualitiesBelowCutoff, false, null, null, InQueue(queued)).Records.Select(e => e.Id).ToList();
         }
 
         [Test]
@@ -215,8 +221,8 @@ namespace NzbDrone.Core.Test.TvTests.EpisodeRepositoryTests
             var missing = GivenEpisode(_alpha, 1, 2);
             var queued = GivenEpisode(_alpha, 1, 3);
 
-            Sorted("status", SortDirection.Ascending, [queued.Id]).Should().Equal(queued.Id, missing.Id, unmonitored.Id);
-            Sorted("status", SortDirection.Descending, [queued.Id]).Should().Equal(unmonitored.Id, missing.Id, queued.Id);
+            Sorted("status", SortDirection.Ascending, [queued.Id]).Should().Equal(unmonitored.Id, missing.Id, queued.Id);
+            Sorted("status", SortDirection.Descending, [queued.Id]).Should().Equal(queued.Id, missing.Id, unmonitored.Id);
         }
 
         [Test]
@@ -238,8 +244,8 @@ namespace NzbDrone.Core.Test.TvTests.EpisodeRepositoryTests
             var first = GivenEpisodeWithFile(1, 1, [Language.English]);
             var queued = GivenEpisodeWithFile(1, 2, [Language.English]);
 
-            SortedCutoff("status", SortDirection.Ascending, [queued.Id]).Should().Equal(queued.Id, first.Id);
-            SortedCutoff("status", SortDirection.Descending, [queued.Id]).Should().Equal(first.Id, queued.Id);
+            SortedCutoff("status", SortDirection.Ascending, [queued.Id]).Should().Equal(first.Id, queued.Id);
+            SortedCutoff("status", SortDirection.Descending, [queued.Id]).Should().Equal(queued.Id, first.Id);
         }
 
         [Test]

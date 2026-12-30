@@ -48,6 +48,9 @@ namespace NzbDrone.Core.Tv
         public bool HasFile => EpisodeFileId > 0;
         public bool AbsoluteEpisodeNumberAdded { get; set; }
 
+        // Only set in the Missing and Cutoff Unmet lists
+        public EpisodeDisplayStatus? DisplayStatus { get; set; }
+
         public override string ToString()
         {
             return string.Format("[{0}]{1}", Id, Title.NullSafe());

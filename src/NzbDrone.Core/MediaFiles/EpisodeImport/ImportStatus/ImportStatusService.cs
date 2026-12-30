@@ -32,16 +32,6 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport.ImportStatus
 
         private static readonly TimeSpan CacheLifetime = TimeSpan.FromDays(7);
 
-        private static readonly HashSet<EpisodeHistoryEventType> RelevantEventTypes = new()
-        {
-            EpisodeHistoryEventType.Grabbed,
-            EpisodeHistoryEventType.SeriesFolderImported,
-            EpisodeHistoryEventType.DownloadFolderImported,
-            EpisodeHistoryEventType.DownloadFailed,
-            EpisodeHistoryEventType.DownloadIgnored,
-            EpisodeHistoryEventType.EpisodeFileDeleted
-        };
-
         private readonly IHistoryService _historyService;
         private readonly IEpisodeService _episodeService;
         private readonly ISeriesService _seriesService;
@@ -163,7 +153,7 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport.ImportStatus
 
         private static List<EpisodeHistory> GetLastHistory(IEnumerable<EpisodeHistory> history)
         {
-            return history.Where(h => RelevantEventTypes.Contains(h.EventType))
+            return history.Where(h => EpisodeStatusQuery.RelevantEventTypes.Contains(h.EventType))
                           .GroupBy(h => h.EpisodeId)
                           .Select(g => g.OrderByDescending(h => h.Date).ThenByDescending(h => h.Id).First())
                           .ToList();

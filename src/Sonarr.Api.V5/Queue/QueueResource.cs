@@ -3,6 +3,7 @@ using NzbDrone.Core.Indexers;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.Qualities;
 using NzbDrone.Core.Queue;
+using NzbDrone.Core.Tv;
 using Sonarr.Api.V5.CustomFormats;
 using Sonarr.Api.V5.Episodes;
 using Sonarr.Api.V5.Series;
@@ -28,6 +29,7 @@ namespace Sonarr.Api.V5.Queue
         public DateTime? EstimatedCompletionTime { get; set; }
         public DateTime? Added { get; set; }
         public QueueStatus Status { get; set; }
+        public EpisodeDisplayStatus DisplayStatus { get; set; }
         public TrackedDownloadStatus? TrackedDownloadStatus { get; set; }
         public TrackedDownloadState? TrackedDownloadState { get; set; }
         public List<TrackedDownloadStatusMessage>? StatusMessages { get; set; }
@@ -77,6 +79,7 @@ namespace Sonarr.Api.V5.Queue
                 EstimatedCompletionTime = model.EstimatedCompletionTime,
                 Added = model.Added,
                 Status = model.Status,
+                DisplayStatus = EpisodeStatusQuery.FromQueue(model),
                 TrackedDownloadStatus = model.TrackedDownloadStatus,
                 TrackedDownloadState = model.TrackedDownloadState,
                 StatusMessages = model.StatusMessages,

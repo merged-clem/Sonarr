@@ -244,6 +244,9 @@ function SignalRListener() {
 
     if (name === 'queue/details') {
       queryClient.invalidateQueries({ queryKey: ['/queue/details'] });
+      // The status of the episodes in these lists depends on the queue
+      queryClient.invalidateQueries({ queryKey: ['/wanted/missing'] });
+      queryClient.invalidateQueries({ queryKey: ['/wanted/cutoff'] });
       return;
     }
 

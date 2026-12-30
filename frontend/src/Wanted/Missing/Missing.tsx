@@ -20,6 +20,10 @@ import TableBody from 'Components/Table/TableBody';
 import TableOptionsModal from 'Components/Table/TableOptions/TableOptionsModal';
 import TablePager from 'Components/Table/TablePager';
 import Episode from 'Episode/Episode';
+import {
+  isOnlyInQueue,
+  MISSING_STATUSES,
+} from 'Episode/Status/episodeDisplayStatus';
 import EpisodeStatusReasonsRow from 'Episode/Status/EpisodeStatusReasonsRow';
 import { EpisodesStatusProvider } from 'Episode/Status/ImportStatusProvider';
 import { useToggleEpisodesMonitored } from 'Episode/useEpisode';
@@ -243,7 +247,9 @@ function MissingContent() {
             iconName={icons.SEARCH}
             isDisabled={
               isSearchingForEpisodes ||
-              (!anySelected && quickFilters.inQueue === true)
+              (!anySelected &&
+                (quickFilters.inQueue === true ||
+                  isOnlyInQueue(quickFilters.statuses, false)))
             }
             isSpinning={isSearchingForEpisodes}
             onPress={
@@ -318,6 +324,7 @@ function MissingContent() {
             activeFilters={activeFilters}
             filters={filters}
             customFilters={customFilters}
+            statuses={MISSING_STATUSES}
             onChange={setMissingFilter}
           />
 

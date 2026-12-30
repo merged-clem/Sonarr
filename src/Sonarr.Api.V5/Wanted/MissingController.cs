@@ -61,11 +61,13 @@ public class MissingController : EpisodeControllerWithSignalR
             "episodes.airDateUtc",
             SortDirection.Ascending);
 
-        var queuedEpisodeIds = _queueService.GetQueue()
-            .Concat(_pendingReleaseService.GetPendingQueue())
+        var queue = _queueService.GetQueue().Concat(_pendingReleaseService.GetPendingQueue()).ToList();
+        var queuedEpisodeIds = queue
             .SelectMany(q => q.Episodes.Select(e => e.Id))
             .Distinct()
             .ToList();
+
+        var statusQuery = new EpisodeStatusQuery(queue, filter.Statuses);
 
         filter.Apply(pagingSpec, monitored, queuedEpisodeIds);
 
@@ -87,7 +89,7 @@ public class MissingController : EpisodeControllerWithSignalR
         var includeSeries = includeSubresources.Contains(MissingSubresource.Series);
         var includeImages = includeSubresources.Contains(MissingSubresource.Images);
 
-        var resource = pagingSpec.ApplyToPage(spec => _episodeService.EpisodesWithoutFiles(spec, includeSpecials || filter.HasSpecials(), seriesTags, queuedEpisodeIds), v => MapToResource(v, includeSeries, false, includeImages));
+        var resource = pagingSpec.ApplyToPage(spec => _episodeService.EpisodesWithoutFiles(spec, includeSpecials || filter.HasSpecials(), seriesTags, statusQuery), v => MapToResource(v, includeSeries, false, includeImages));
 
         return TypedResults.Ok(resource);
     }

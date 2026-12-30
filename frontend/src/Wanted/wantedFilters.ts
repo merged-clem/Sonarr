@@ -1,5 +1,6 @@
 import moment from 'moment';
 import { useMemo } from 'react';
+import { EpisodeDisplayStatus } from 'Episode/Status/episodeDisplayStatus';
 import { CustomFilter, Filter, PropertyFilter } from 'Filters/Filter';
 import { PageableOptions } from 'Helpers/Hooks/useOptionsStore';
 import Quality from 'Quality/Quality';
@@ -12,6 +13,7 @@ export type MonitoredMode = 'monitored' | 'unmonitored' | 'all';
 
 export interface WantedQuickFilters {
   monitored?: MonitoredMode;
+  statuses?: EpisodeDisplayStatus[];
   inQueue?: boolean;
   searched?: boolean;
   seriesTypes?: SeriesType[];
@@ -97,6 +99,7 @@ function toPropertyFilters(
 ) {
   const {
     monitored,
+    statuses = [],
     inQueue,
     searched,
     seriesTypes = [],
@@ -126,6 +129,7 @@ function toPropertyFilters(
     add('monitored', [monitored === 'monitored']);
   }
 
+  add('statuses', statuses);
   add('inQueue', inQueue == null ? undefined : [inQueue]);
   add('searched', searched == null ? undefined : [searched]);
   add('seriesType', seriesTypes);

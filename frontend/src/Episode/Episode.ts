@@ -1,6 +1,7 @@
 import ModelBase from 'App/ModelBase';
 import { EpisodeFile } from 'EpisodeFile/EpisodeFile';
 import Series from 'Series/Series';
+import { EpisodeDisplayStatus } from './Status/episodeDisplayStatus';
 
 interface Episode extends ModelBase {
   seriesId: number;
@@ -25,6 +26,8 @@ interface Episode extends ModelBase {
   unverifiedSceneNumbering: boolean;
   series?: Series;
   finaleType?: string;
+  // Only set in the Missing and Cutoff Unmet lists
+  displayStatus?: EpisodeDisplayStatus;
 }
 
 export default Episode;

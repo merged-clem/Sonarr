@@ -27,6 +27,10 @@ import TableBody from 'Components/Table/TableBody';
 import TableOptionsModal from 'Components/Table/TableOptions/TableOptionsModal';
 import TablePager from 'Components/Table/TablePager';
 import Episode from 'Episode/Episode';
+import {
+  CUTOFF_UNMET_STATUSES,
+  isOnlyInQueue,
+} from 'Episode/Status/episodeDisplayStatus';
 import EpisodeStatusReasonsRow from 'Episode/Status/EpisodeStatusReasonsRow';
 import { useToggleEpisodesMonitored } from 'Episode/useEpisode';
 import EpisodeFileProvider from 'EpisodeFile/EpisodeFileProvider';
@@ -244,7 +248,9 @@ function CutoffUnmetContent() {
             iconName={icons.SEARCH}
             isDisabled={
               isSearchingForEpisodes ||
-              (!anySelected && quickFilters.inQueue === true)
+              (!anySelected &&
+                (quickFilters.inQueue === true ||
+                  isOnlyInQueue(quickFilters.statuses, true)))
             }
             isSpinning={isSearchingForEpisodes}
             onPress={
@@ -306,6 +312,7 @@ function CutoffUnmetContent() {
             activeFilters={activeFilters}
             filters={FILTERS}
             customFilters={customFilters}
+            statuses={CUTOFF_UNMET_STATUSES}
             showResolutions={true}
             onChange={setCutoffUnmetFilter}
           />

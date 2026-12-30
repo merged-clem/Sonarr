@@ -35,6 +35,9 @@ namespace Sonarr.Api.V5.Episodes
         public SeriesResource? Series { get; set; }
         public List<MediaCover>? Images { get; set; }
 
+        // Only set in the Missing and Cutoff Unmet lists
+        public EpisodeDisplayStatus? DisplayStatus { get; set; }
+
         // Hiding this so people don't think its usable (only used to set the initial state)
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         [SwaggerIgnore]
@@ -71,6 +74,7 @@ namespace Sonarr.Api.V5.Episodes
                 SceneEpisodeNumber = model.SceneEpisodeNumber,
                 SceneSeasonNumber = model.SceneSeasonNumber,
                 UnverifiedSceneNumbering = model.UnverifiedSceneNumbering,
+                DisplayStatus = model.DisplayStatus,
 
                 // Series = model.Series.MapToResource(),
             };

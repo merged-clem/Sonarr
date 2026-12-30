@@ -2,6 +2,7 @@ using NzbDrone.Common.Extensions;
 using NzbDrone.Core.History;
 using NzbDrone.Core.MediaFiles.EpisodeImport.ImportStatus;
 using NzbDrone.Core.MediaFiles.Events;
+using NzbDrone.Core.Tv;
 
 namespace Sonarr.Api.V5.ImportStatus;
 
@@ -9,6 +10,7 @@ public class EpisodeLastHistoryResource
 {
     public int EpisodeId { get; set; }
     public EpisodeHistoryEventType EventType { get; set; }
+    public EpisodeDisplayStatus? DisplayStatus { get; set; }
     public DateTime Date { get; set; }
     public string? SourceTitle { get; set; }
     public string? DownloadClient { get; set; }
@@ -39,6 +41,7 @@ public static class ImportStatusResourceMapper
         {
             EpisodeId = model.EpisodeId,
             EventType = model.EventType,
+            DisplayStatus = EpisodeStatusQuery.FromHistory(model.EventType),
             Date = model.Date,
             SourceTitle = model.SourceTitle,
             DownloadClient = GetData(model, "downloadClientName") ?? GetData(model, "downloadClient"),

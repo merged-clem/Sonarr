@@ -1,60 +1,20 @@
-import { Kind } from 'Helpers/Props/kinds';
 import Queue, { StatusMessage } from 'typings/Queue';
 import translate from 'Utilities/String/translate';
+import { getDisplayStatusLabel, StatusKind } from './episodeDisplayStatus';
 
 export interface QueueItemStatus {
   label: string;
-  kind: Extract<Kind, 'danger' | 'warning' | 'purple' | 'default'>;
+  kind: StatusKind;
   isProblem: boolean;
   messages: StatusMessage[];
 }
 
-function getLabel(
-  { status, trackedDownloadState, size, sizeLeft }: Queue,
-  hasWarning: boolean,
-  hasError: boolean
-) {
-  switch (status) {
-    case 'completed':
-      switch (trackedDownloadState) {
-        case 'importBlocked':
-          return translate('ImportBlocked');
-        case 'failedPending':
-        case 'failed':
-          return translate('DownloadFailed');
-        case 'importing':
-          return translate('Importing');
-        default:
-          if (hasWarning || hasError) {
-            return translate('NotImported');
-          }
+function getLabel({ displayStatus, size, sizeLeft }: Queue) {
+  const label = getDisplayStatusLabel(displayStatus);
 
-          return trackedDownloadState === 'importPending'
-            ? translate('WaitingToImport')
-            : translate('Downloaded');
-      }
-
-    case 'failed':
-      return translate('DownloadFailed');
-    case 'warning':
-      return translate('DownloadProblem');
-    case 'delay':
-    case 'fallback':
-    case 'downloadClientUnavailable':
-      return translate('Pending');
-    case 'paused':
-      return translate('Paused');
-    case 'queued':
-      return translate('Queued');
-    case 'downloading':
-      return size > 0
-        ? `${translate('Downloading')} ${Math.floor(
-            ((size - sizeLeft) / size) * 100
-          )}%`
-        : translate('Downloading');
-    default:
-      return translate('Unknown');
-  }
+  return displayStatus === 'downloading' && size > 0
+    ? `${label} ${Math.floor(((size - sizeLeft) / size) * 100)}%`
+    : label;
 }
 
 function getMessages({
@@ -133,7 +93,7 @@ function getQueueItemStatus(item: Queue): QueueItemStatus {
   }
 
   return {
-    label: getLabel(item, hasWarning, hasError),
+    label: getLabel(item),
     kind,
     isProblem,
     messages,

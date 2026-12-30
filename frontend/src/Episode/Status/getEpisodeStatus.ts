@@ -1,8 +1,13 @@
 import Episode from 'Episode/Episode';
-import { Kind } from 'Helpers/Props/kinds';
 import Queue, { StatusMessage } from 'typings/Queue';
 import isBefore from 'Utilities/Date/isBefore';
 import translate from 'Utilities/String/translate';
+import {
+  EpisodeDisplayStatus,
+  getDisplayStatusKind,
+  getDisplayStatusLabel,
+  StatusKind,
+} from './episodeDisplayStatus';
 import getQueueItemStatus from './getQueueItemStatus';
 import type {
   EpisodeLastHistory,
@@ -24,9 +29,10 @@ export interface StatusReason {
 
 export interface EpisodeStatusInfo {
   label: string;
-  kind: Extract<Kind, 'danger' | 'warning' | 'purple' | 'default'>;
+  kind: StatusKind;
+  // Not set for episodes that haven't aired
+  displayStatus?: EpisodeDisplayStatus;
   isMissing: boolean;
-  isInQueue: boolean;
   reasons: StatusReason[];
 }
 
@@ -174,24 +180,23 @@ function getSearchReason(episode: Episode, hasHistory: boolean): StatusReason {
 function getMissingLabel(
   { airDateUtc, monitored }: Episode,
   fileReasons: StatusReason[],
-  historyReason: StatusReason | undefined,
-  eventType: EpisodeLastHistory['eventType'] | undefined
-): Pick<EpisodeStatusInfo, 'label' | 'kind' | 'isMissing'> {
+  historyStatus: EpisodeDisplayStatus | undefined
+): Omit<EpisodeStatusInfo, 'reasons'> {
   const isMissing = !!monitored && !!airDateUtc && isBefore(airDateUtc);
 
+  const fromDisplayStatus = (displayStatus: EpisodeDisplayStatus) => ({
+    label: getDisplayStatusLabel(displayStatus),
+    kind: getDisplayStatusKind(displayStatus),
+    displayStatus,
+    isMissing,
+  });
+
   if (fileReasons.length) {
-    return { label: translate('NotImported'), kind: 'danger', isMissing };
+    return fromDisplayStatus('notImported');
   }
 
-  if (historyReason?.isProblem) {
-    return {
-      label:
-        eventType === 'grabbed'
-          ? translate('NotImported')
-          : translate('DownloadFailed'),
-      kind: 'danger',
-      isMissing,
-    };
+  if (historyStatus) {
+    return fromDisplayStatus(historyStatus);
   }
 
   if (!airDateUtc) {
@@ -199,11 +204,11 @@ function getMissingLabel(
   }
 
   if (!monitored) {
-    return { label: translate('Unmonitored'), kind: 'default', isMissing };
+    return fromDisplayStatus('unmonitored');
   }
 
   return isMissing
-    ? { label: translate('Missing'), kind: 'warning', isMissing }
+    ? fromDisplayStatus('missing')
     : { label: translate('Unaired'), kind: 'default', isMissing };
 }
 
@@ -211,21 +216,22 @@ function getMissingLabel(
  * Only reports what is recorded in the queue, in history or by the last disk scan. When there is nothing recorded
  * that is what's shown, a reason must never be assumed.
  */
-function getEpisodeStatus(
+function getStatusFromSources(
   episode: Episode,
   { queueItems, files, history, isHistoryKnown }: EpisodeStatusSources
 ): EpisodeStatusInfo {
   const fileReasons = files.map(getFileReason);
 
   if (queueItems.length) {
-    const statuses = queueItems.map(getQueueItemStatus);
-    const { label, kind } = statuses.find((s) => s.isProblem) ?? statuses[0];
+    const item =
+      queueItems.find((i) => getQueueItemStatus(i).isProblem) ?? queueItems[0];
+    const { label, kind } = getQueueItemStatus(item);
 
     return {
       label,
       kind,
+      displayStatus: item.displayStatus,
       isMissing: false,
-      isInQueue: true,
       reasons: [
         ...queueItems
           .map(getQueueReason)
@@ -239,8 +245,8 @@ function getEpisodeStatus(
     return {
       label: translate('Downloaded'),
       kind: 'default',
+      displayStatus: 'episodeDownloaded',
       isMissing: false,
-      isInQueue: false,
       reasons: fileReasons,
     };
   }
@@ -249,8 +255,8 @@ function getEpisodeStatus(
     return {
       label: translate('Downloading'),
       kind: 'purple',
+      displayStatus: 'downloading',
       isMissing: false,
-      isInQueue: false,
       reasons: fileReasons,
     };
   }
@@ -260,8 +266,7 @@ function getEpisodeStatus(
   const status = getMissingLabel(
     episode,
     fileReasons,
-    historyReason,
-    history?.eventType
+    isHistoryKnown ? history?.displayStatus : undefined
   );
   const reasons = [...fileReasons];
 
@@ -277,7 +282,28 @@ function getEpisodeStatus(
     reasons.push(getSearchReason(episode, !!history));
   }
 
-  return { ...status, isInQueue: false, reasons };
+  return { ...status, reasons };
+}
+
+// The Missing and Cutoff Unmet lists are sorted by the status the server returned, so that's what they show. It only
+// differs from what is known here for as long as one of the two is being refreshed.
+function getEpisodeStatus(
+  episode: Episode,
+  sources: EpisodeStatusSources
+): EpisodeStatusInfo {
+  const status = getStatusFromSources(episode, sources);
+  const { displayStatus } = episode;
+
+  if (!displayStatus || displayStatus === status.displayStatus) {
+    return status;
+  }
+
+  return {
+    ...status,
+    label: getDisplayStatusLabel(displayStatus),
+    kind: getDisplayStatusKind(displayStatus),
+    displayStatus,
+  };
 }
 
 export default getEpisodeStatus;
