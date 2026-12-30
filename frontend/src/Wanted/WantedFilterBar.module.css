@@ -1,0 +1,78 @@
+.filterBar {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+  gap: 12px 24px;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  max-width: 100%;
+  gap: 6px;
+}
+
+.label {
+  color: var(--inkMuted);
+  font-size: 12px;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  min-height: 26px;
+  gap: 6px;
+}
+
+.controls [aria-pressed=true] {
+  border-color: var(--accent);
+}
+
+.input {
+  composes: input from 'Components/Form/Input.module.css';
+
+  padding: 4px 10px;
+  height: 26px;
+  font-size: 12px;
+}
+
+.activeInput {
+  border-color: var(--accent);
+}
+
+.hiddenLabel {
+  position: absolute;
+  overflow: hidden;
+  clip-path: inset(50%);
+
+  width: 1px;
+  height: 1px;
+  white-space: nowrap;
+}
+
+.seriesTitle {
+  position: relative;
+  width: 200px;
+}
+
+.otherSeasons {
+  position: relative;
+  width: 135px;
+}
+
+.date {
+  position: relative;
+  width: 130px;
+}
+
+.clear {
+  composes: button from 'Components/Link/Button.module.css';
+}
+
+@media (pointer: coarse) {
+  .input {
+    height: 32px;
+  }
+}

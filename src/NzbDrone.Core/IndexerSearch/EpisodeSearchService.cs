@@ -142,14 +142,7 @@ namespace NzbDrone.Core.IndexerSearch
                                      SortKey = "Id"
                                  };
 
-                if (monitored)
-                {
-                    pagingSpec.FilterExpressions.Add(v => v.Monitored == true && v.Series.Monitored == true);
-                }
-                else
-                {
-                    pagingSpec.FilterExpressions.Add(v => v.Monitored == false || v.Series.Monitored == false);
-                }
+                message.Filter.Apply(pagingSpec, monitored, GetQueuedEpisodeIds());
 
                 if (message.SeriesIds?.Any() == true)
                 {
@@ -166,13 +159,13 @@ namespace NzbDrone.Core.IndexerSearch
                     pagingSpec.FilterExpressions.Add(e => message.SeriesType.Contains(e.Series.SeriesType));
                 }
 
-                episodes = _episodeService.EpisodesWithoutFiles(pagingSpec, true, message.SeriesTags).Records.ToList();
+                episodes = _episodeService.EpisodesWithoutFiles(pagingSpec, message.IncludeSpecials || message.Filter.HasSpecials(), message.SeriesTags).Records.ToList();
             }
 
             var queue = GetQueuedEpisodeIds();
             var missing = episodes.Where(e => !queue.Contains(e.Id)).ToList();
 
-            SearchForBulkEpisodes(missing, monitored, message.Trigger == CommandTrigger.Manual).GetAwaiter().GetResult();
+            SearchForBulkEpisodes(missing, monitored && !message.Filter.IncludeUnmonitored, message.Trigger == CommandTrigger.Manual).GetAwaiter().GetResult();
         }
 
         public void Execute(CutoffUnmetEpisodeSearchCommand message)
@@ -193,14 +186,7 @@ namespace NzbDrone.Core.IndexerSearch
                 pagingSpec.FilterExpressions.Add(v => v.SeriesId == seriesId);
             }
 
-            if (monitored)
-            {
-                pagingSpec.FilterExpressions.Add(v => v.Monitored == true && v.Series.Monitored == true);
-            }
-            else
-            {
-                pagingSpec.FilterExpressions.Add(v => v.Monitored == false || v.Series.Monitored == false);
-            }
+            message.Filter.Apply(pagingSpec, monitored, GetQueuedEpisodeIds());
 
             if (message.SeriesIds?.Any() == true)
             {
@@ -217,11 +203,11 @@ namespace NzbDrone.Core.IndexerSearch
                 pagingSpec.FilterExpressions.Add(e => message.SeriesType.Contains(e.Series.SeriesType));
             }
 
-            var episodes = _episodeCutoffService.EpisodesWhereCutoffUnmet(pagingSpec, message.SeriesTags, message.Quality).Records.ToList();
+            var episodes = _episodeCutoffService.EpisodesWhereCutoffUnmet(pagingSpec, message.SeriesTags, message.Quality, null, message.Filter.HasSpecials()).Records.ToList();
             var queue = GetQueuedEpisodeIds();
             var cutoffUnmet = episodes.Where(e => !queue.Contains(e.Id)).ToList();
 
-            SearchForBulkEpisodes(cutoffUnmet, monitored, message.Trigger == CommandTrigger.Manual).GetAwaiter().GetResult();
+            SearchForBulkEpisodes(cutoffUnmet, monitored && !message.Filter.IncludeUnmonitored, message.Trigger == CommandTrigger.Manual).GetAwaiter().GetResult();
         }
 
         private List<int> GetQueuedEpisodeIds()

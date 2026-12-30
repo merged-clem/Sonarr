@@ -2,7 +2,7 @@ import React, { useCallback } from 'react';
 import { SetFilter } from 'Components/Filter/Filter';
 import FilterModal, { FilterModalProps } from 'Components/Filter/FilterModal';
 import Episode from 'Episode/Episode';
-import { setMissingOption } from './missingOptionsStore';
+import { setMissingFilter } from './missingOptionsStore';
 import useMissing, { FILTER_BUILDER } from './useMissing';
 
 type MissingFilterModalProps = FilterModalProps<Episode>;
@@ -11,7 +11,7 @@ export default function MissingFilterModal(props: MissingFilterModalProps) {
   const { records } = useMissing();
 
   const dispatchSetFilter = useCallback(({ selectedFilterKey }: SetFilter) => {
-    setMissingOption('selectedFilterKey', selectedFilterKey);
+    setMissingFilter({ selectedFilterKey, quickFilters: null });
   }, []);
 
   return (

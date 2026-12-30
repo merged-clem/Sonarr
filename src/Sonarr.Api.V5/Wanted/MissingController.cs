@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.Datastore;
 using NzbDrone.Core.DecisionEngine.Specifications;
+using NzbDrone.Core.Download.Pending;
+using NzbDrone.Core.Queue;
 using NzbDrone.Core.Tv;
 using NzbDrone.SignalR;
 using Sonarr.Api.V5.Episodes;
@@ -15,19 +17,27 @@ namespace Sonarr.Api.V5.Wanted;
 [V5ApiController("wanted/missing")]
 public class MissingController : EpisodeControllerWithSignalR
 {
+    private readonly IQueueService _queueService;
+    private readonly IPendingReleaseService _pendingReleaseService;
+
     public MissingController(IEpisodeService episodeService,
                          ISeriesService seriesService,
                          IUpgradableSpecification upgradableSpecification,
                          ICustomFormatCalculationService formatCalculator,
+                         IQueueService queueService,
+                         IPendingReleaseService pendingReleaseService,
                          IBroadcastSignalRMessage signalRBroadcaster)
         : base(episodeService, seriesService, upgradableSpecification, formatCalculator, signalRBroadcaster)
     {
+        _queueService = queueService;
+        _pendingReleaseService = pendingReleaseService;
     }
 
     [HttpGet]
     [Produces("application/json")]
     public Ok<PagingResource<EpisodeResource>> GetMissingEpisodes(
         [FromQuery] PagingRequestResource paging,
+        [FromQuery] WantedEpisodeFilter filter,
         [FromQuery] bool monitored = true,
         [FromQuery] bool includeSpecials = true,
         [FromQuery] List<int>? seriesIds = null,
@@ -41,20 +51,23 @@ public class MissingController : EpisodeControllerWithSignalR
             new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             {
                 "episodes.airDateUtc",
+                "episodes.episodeNumber",
                 "episodes.lastSearchTime",
-                "series.sortTitle"
+                "episodes.seasonNumber",
+                "episodes.title",
+                "series.sortTitle",
+                "status"
             },
             "episodes.airDateUtc",
             SortDirection.Ascending);
 
-        if (monitored)
-        {
-            pagingSpec.FilterExpressions.Add(v => v.Monitored == true && v.Series.Monitored == true);
-        }
-        else
-        {
-            pagingSpec.FilterExpressions.Add(v => v.Monitored == false || v.Series.Monitored == false);
-        }
+        var queuedEpisodeIds = _queueService.GetQueue()
+            .Concat(_pendingReleaseService.GetPendingQueue())
+            .SelectMany(q => q.Episodes.Select(e => e.Id))
+            .Distinct()
+            .ToList();
+
+        filter.Apply(pagingSpec, monitored, queuedEpisodeIds);
 
         if (seriesIds?.Any() == true)
         {
@@ -74,7 +87,7 @@ public class MissingController : EpisodeControllerWithSignalR
         var includeSeries = includeSubresources.Contains(MissingSubresource.Series);
         var includeImages = includeSubresources.Contains(MissingSubresource.Images);
 
-        var resource = pagingSpec.ApplyToPage(spec => _episodeService.EpisodesWithoutFiles(spec, includeSpecials, seriesTags), v => MapToResource(v, includeSeries, false, includeImages));
+        var resource = pagingSpec.ApplyToPage(spec => _episodeService.EpisodesWithoutFiles(spec, includeSpecials || filter.HasSpecials(), seriesTags, queuedEpisodeIds), v => MapToResource(v, includeSeries, false, includeImages));
 
         return TypedResults.Ok(resource);
     }

@@ -4,6 +4,7 @@ using System.Data;
 using System.Linq;
 using Dapper;
 using NLog;
+using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Datastore;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.Messaging.Events;
@@ -22,8 +23,8 @@ namespace NzbDrone.Core.Tv
         List<Episode> GetEpisodesBySceneSeason(int seriesId, int sceneSeasonNumber);
         List<Episode> GetEpisodeByFileId(int fileId);
         List<Episode> EpisodesWithFiles(int seriesId);
-        PagingSpec<Episode> EpisodesWithoutFiles(PagingSpec<Episode> pagingSpec, bool includeSpecials, HashSet<int> seriesTags = null);
-        PagingSpec<Episode> EpisodesWhereCutoffUnmet(PagingSpec<Episode> pagingSpec, List<QualitiesBelowCutoff> qualitiesBelowCutoff, bool includeSpecials, HashSet<int> seriesTags = null, List<int> quality = null);
+        PagingSpec<Episode> EpisodesWithoutFiles(PagingSpec<Episode> pagingSpec, bool includeSpecials, HashSet<int> seriesTags = null, List<int> queuedEpisodeIds = null);
+        PagingSpec<Episode> EpisodesWhereCutoffUnmet(PagingSpec<Episode> pagingSpec, List<QualitiesBelowCutoff> qualitiesBelowCutoff, bool includeSpecials, HashSet<int> seriesTags = null, List<int> quality = null, List<int> queuedEpisodeIds = null);
         List<Episode> FindEpisodesBySceneNumbering(int seriesId, int seasonNumber, int episodeNumber);
         List<Episode> FindEpisodesBySceneNumbering(int seriesId, int sceneAbsoluteEpisodeNumber);
         List<Episode> EpisodesBetweenDates(DateTime startDate, DateTime endDate, bool includeUnmonitored, bool includeSpecials);
@@ -37,6 +38,9 @@ namespace NzbDrone.Core.Tv
 
     public class EpisodeRepository : BasicRepository<Episode>, IEpisodeRepository
     {
+        // Ties are broken by series, season and episode so rows can't repeat or go missing between pages
+        private const string WantedTieBreakers = "\"Series\".\"SortTitle\", \"Episodes\".\"SeasonNumber\", \"Episodes\".\"EpisodeNumber\", \"Episodes\".\"Id\"";
+
         private readonly Logger _logger;
 
         public EpisodeRepository(IMainDatabase database, IEventAggregator eventAggregator, Logger logger)
@@ -109,7 +113,7 @@ namespace NzbDrone.Core.Tv
                 }).ToList();
         }
 
-        public PagingSpec<Episode> EpisodesWithoutFiles(PagingSpec<Episode> pagingSpec, bool includeSpecials, HashSet<int> seriesTags = null)
+        public PagingSpec<Episode> EpisodesWithoutFiles(PagingSpec<Episode> pagingSpec, bool includeSpecials, HashSet<int> seriesTags = null, List<int> queuedEpisodeIds = null)
         {
             var currentTime = DateTime.UtcNow;
             var startingSeasonNumber = 1;
@@ -119,19 +123,23 @@ namespace NzbDrone.Core.Tv
                 startingSeasonNumber = 0;
             }
 
-            pagingSpec.Records = GetPagedRecords(EpisodesWithoutFilesBuilder(currentTime, startingSeasonNumber, seriesTags), pagingSpec, PagedQuery);
+            pagingSpec.Records = GetPagedRecords(EpisodesWithoutFilesBuilder(currentTime, startingSeasonNumber, seriesTags), pagingSpec, PagedQuery, BuildWantedSortExpression(pagingSpec, queuedEpisodeIds, false));
             pagingSpec.TotalRecords = GetPagedRecordCount(EpisodesWithoutFilesBuilder(currentTime, startingSeasonNumber, seriesTags).SelectCountDistinct<Episode>(x => x.Id), pagingSpec);
 
             return pagingSpec;
         }
 
-        public PagingSpec<Episode> EpisodesWhereCutoffUnmet(PagingSpec<Episode> pagingSpec, List<QualitiesBelowCutoff> qualitiesBelowCutoff, bool includeSpecials, HashSet<int> seriesTags = null, List<int> quality = null)
+        public PagingSpec<Episode> EpisodesWhereCutoffUnmet(PagingSpec<Episode> pagingSpec, List<QualitiesBelowCutoff> qualitiesBelowCutoff, bool includeSpecials, HashSet<int> seriesTags = null, List<int> quality = null, List<int> queuedEpisodeIds = null)
         {
             var startingSeasonNumber = includeSpecials ? 0 : 1;
-            var sortingByQuality = string.Equals(pagingSpec.SortKey, "quality", StringComparison.OrdinalIgnoreCase);
-            var customSortExpression = sortingByQuality ? "MAX(COALESCE(\"r\".\"Score\", -1))" : null;
+            var sortingByStatus = string.Equals(pagingSpec.SortKey, "status", StringComparison.OrdinalIgnoreCase);
+            var sortingByQuality = sortingByStatus || string.Equals(pagingSpec.SortKey, "quality", StringComparison.OrdinalIgnoreCase);
+            var fileSortKey = EpisodeFileSortKeys.Find(pagingSpec.SortKey);
+            var builder = EpisodesWhereCutoffUnmetBuilder(qualitiesBelowCutoff, startingSeasonNumber, seriesTags, quality, sortingByQuality);
 
-            pagingSpec.Records = GetPagedRecords(EpisodesWhereCutoffUnmetBuilder(qualitiesBelowCutoff, startingSeasonNumber, seriesTags, quality, sortingByQuality), pagingSpec, PagedQuery, customSortExpression);
+            pagingSpec.Records = fileSortKey == null
+                ? GetPagedRecords(builder, pagingSpec, PagedQuery, BuildWantedSortExpression(pagingSpec, queuedEpisodeIds, true))
+                : GetPagedRecordsByFile(builder, pagingSpec, fileSortKey);
 
             var countTemplate = $"SELECT COUNT(*) FROM (SELECT /**select**/ FROM \"{TableMapping.Mapper.TableNameMapping(typeof(Episode))}\" /**join**/ /**innerjoin**/ /**leftjoin**/ /**where**/ /**groupby**/ /**having**/) AS \"Inner\"";
             pagingSpec.TotalRecords = GetPagedRecordCount(EpisodesWhereCutoffUnmetBuilder(qualitiesBelowCutoff, startingSeasonNumber, seriesTags, quality, sortingByQuality).Select(typeof(Episode)), pagingSpec, countTemplate);
@@ -301,6 +309,83 @@ namespace NzbDrone.Core.Tv
             }
 
             return builder;
+        }
+
+        private string BuildWantedSortExpression(PagingSpec<Episode> pagingSpec, List<int> queuedEpisodeIds, bool hasFiles)
+        {
+            const string qualityScore = "MAX(COALESCE(\"r\".\"Score\", -1))";
+
+            var direction = pagingSpec.SortDirection == SortDirection.Descending ? "DESC" : "ASC";
+            var sortKey = pagingSpec.SortKey ?? "Episodes.Id";
+            string expression;
+
+            if (sortKey.Equals("status", StringComparison.OrdinalIgnoreCase))
+            {
+                // Same order of precedence as the status column: queued, then the file's quality or if it's monitored
+                var isQueued = $"\"Episodes\".\"Id\" IN ({string.Join(", ", (queuedEpisodeIds ?? []).Append(0))})";
+
+                expression = hasFiles
+                    ? $"CASE WHEN {isQueued} THEN 0 ELSE 1 END {direction}, {qualityScore}"
+                    : $"CASE WHEN {isQueued} THEN 0 WHEN \"Episodes\".\"Monitored\" THEN 1 ELSE 2 END";
+            }
+            else if (hasFiles && sortKey.Equals("quality", StringComparison.OrdinalIgnoreCase))
+            {
+                expression = qualityScore;
+            }
+            else if (sortKey.Equals("episodes.title", StringComparison.OrdinalIgnoreCase))
+            {
+                expression = "LOWER(\"Episodes\".\"Title\")";
+            }
+            else
+            {
+                var (table, column) = TableMapping.Mapper.GetSortKey(sortKey);
+
+                expression = $"\"{table ?? _table}\".\"{column}\"";
+            }
+
+            return $"{expression} {direction}, {WantedTieBreakers}";
+        }
+
+        private List<Episode> GetPagedRecordsByFile(SqlBuilder builder, PagingSpec<Episode> pagingSpec, Func<EpisodeFile, string> fileSortKey)
+        {
+            AddFilters(builder, pagingSpec);
+
+            builder.GroupBy<EpisodeFile>(f => f.Id)
+                .OrderBy(WantedTieBreakers);
+
+            // Every match is read, so leave out the raw ffprobe output that makes up most of the media info
+            var mediaInfo = _database.DatabaseType == DatabaseType.PostgreSQL
+                ? "(\"EpisodeFiles\".\"MediaInfo\"::jsonb - 'rawStreamData')::text"
+                : "json_remove(\"EpisodeFiles\".\"MediaInfo\", '$.rawStreamData')";
+
+            builder.Select("\"Episodes\".\"Id\"")
+                .Select($"\"EpisodeFiles\".\"Id\", \"EpisodeFiles\".\"SceneName\", \"EpisodeFiles\".\"Languages\", {mediaInfo} AS \"MediaInfo\"");
+
+            var sql = builder.AddSelectTemplate(typeof(Episode));
+            var episodes = _database.Query<Episode, EpisodeFile, (int Id, string SortKey)>(
+                sql.RawSql,
+                (episode, episodeFile) => (episode.Id, fileSortKey(episodeFile)),
+                sql.Parameters);
+
+            var sorted = pagingSpec.SortDirection == SortDirection.Descending
+                ? episodes.OrderByDescending(e => e.SortKey, StringComparer.OrdinalIgnoreCase)
+                : episodes.OrderBy(e => e.SortKey, StringComparer.OrdinalIgnoreCase);
+
+            var pageIds = sorted.Skip(Math.Max(pagingSpec.Page - 1, 0) * pagingSpec.PageSize)
+                .Take(pagingSpec.PageSize)
+                .Select(e => e.Id)
+                .ToList();
+
+            if (pageIds.Empty())
+            {
+                return [];
+            }
+
+            var pageBuilder = Builder()
+                .Join<Episode, Series>((e, s) => e.SeriesId == s.Id)
+                .Where<Episode>(e => pageIds.Contains(e.Id));
+
+            return PagedQuery(pageBuilder).OrderBy(e => pageIds.IndexOf(e.Id)).ToList();
         }
 
         private string BuildAirDateUtcCutoffWhereClause(DateTime currentTime)

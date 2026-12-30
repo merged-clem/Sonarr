@@ -12,6 +12,8 @@ namespace NzbDrone.Core.IndexerSearch
         public List<int> QualityProfileIds { get; set; } = [];
         public List<SeriesTypes> SeriesType { get; set; } = [];
         public HashSet<int> SeriesTags { get; set; } = [];
+        public WantedEpisodeFilter Filter { get; set; } = new();
+        public bool IncludeSpecials { get; set; } = true;
 
         public override bool SendUpdatesToClient => true;
 
