@@ -1,4 +1,5 @@
-import { cloneDeep, without } from 'lodash';
+import classNames from 'classnames';
+import { cloneDeep } from 'lodash';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { create } from 'zustand';
 import { SelectProvider, useSelect } from 'App/Select/SelectContext';
@@ -200,6 +201,23 @@ function isSameEpisodeFile(
 
 const filterExistingFilesStore = create<boolean>(() => false);
 
+type InteractiveImportTab = 'all' | 'unmatched' | 'unsaved';
+
+function hasEpisodeMatch(item: InteractiveImport) {
+  return Boolean(item.episodes && item.episodes.length > 0);
+}
+
+function isValidInteractiveImportItem(item: InteractiveImport) {
+  return Boolean(
+    item.series &&
+      item.seasonNumber != null &&
+      !Number.isNaN(item.seasonNumber) &&
+      item.episodes?.length &&
+      item.quality &&
+      item.languages
+  );
+}
+
 export interface InteractiveImportModalContentProps {
   downloadIds?: string[];
   seriesId?: number;
@@ -218,13 +236,27 @@ export interface InteractiveImportModalContentProps {
   onModalClose(): void;
 }
 
+interface InteractiveImportModalContentInnerProps
+  extends InteractiveImportModalContentProps {
+  items: InteractiveImport[];
+  visibleItems: InteractiveImport[];
+  originalItems: InteractiveImport[];
+  isFetching: boolean;
+  isPopulated: boolean;
+  error: ReturnType<typeof useInteractiveImport>['error'];
+  isManageEpisodes: boolean;
+  activeTab: InteractiveImportTab;
+  unmatchedCount: number;
+  unsavedCount: number;
+  onTabChange(tab: InteractiveImportTab): void;
+  onPinItems(ids: number[]): void;
+}
+
 function InteractiveImportModalContentInner(
-  props: InteractiveImportModalContentProps
+  props: InteractiveImportModalContentInnerProps
 ) {
   const {
     downloadIds,
-    seriesId,
-    seasonNumber,
     allowSeriesChange = true,
     showSeries = true,
     showFilterExistingFiles = false,
@@ -235,28 +267,23 @@ function InteractiveImportModalContentInner(
     optionsStore = interactiveImportOptionsStore,
     modalTitle,
     onModalClose,
+    items,
+    visibleItems,
+    originalItems,
+    isFetching,
+    isPopulated,
+    error,
+    isManageEpisodes,
+    activeTab,
+    unmatchedCount,
+    unsavedCount,
+    onTabChange,
+    onPinItems,
   } = props;
 
   const filterExistingFiles = filterExistingFilesStore((state) => state);
   const [reprocessingItems, setReprocessingItems] = useState<Set<number>>(
     new Set()
-  );
-
-  const {
-    isFetching,
-    isFetched: isPopulated,
-    error,
-    data,
-    originalItems,
-  } = useInteractiveImport(
-    {
-      downloadIds,
-      seriesId,
-      seasonNumber,
-      folder,
-      filterExistingFiles,
-    },
-    optionsStore
   );
 
   const { sortKey, sortDirection, importMode } = optionsStore.useOptions();
@@ -269,18 +296,11 @@ function InteractiveImportModalContentInner(
 
   const wasReprocessing = usePrevious(isReprocessing);
 
-  const items = data;
-
   const { isDeleting, deleteEpisodeFiles, deleteError } =
     useDeleteEpisodeFiles();
 
   const { updateEpisodeFiles } = useUpdateEpisodeFiles();
 
-  const [invalidRowsSelected, setInvalidRowsSelected] = useState<number[]>([]);
-  const [
-    withoutEpisodeFileIdRowsSelected,
-    setWithoutEpisodeFileIdRowsSelected,
-  ] = useState<number[]>([]);
   const [selectModalOpen, setSelectModalOpen] = useState<SelectType | null>(
     null
   );
@@ -324,10 +344,29 @@ function InteractiveImportModalContentInner(
     return result;
   }, [showSeries, items]);
 
-  const selectedIds = useSelectedIds();
+  const rawSelectedIds = useSelectedIds();
+
+  const selectedIds = useMemo(() => {
+    const visibleItemIds = new Set(visibleItems.map((item) => item.id));
+
+    return rawSelectedIds.filter((id) => visibleItemIds.has(id));
+  }, [rawSelectedIds, visibleItems]);
+
+  const hasInvalidSelectedRow = useMemo(() => {
+    return visibleItems.some(
+      (item) =>
+        selectedIds.includes(item.id) && !isValidInteractiveImportItem(item)
+    );
+  }, [visibleItems, selectedIds]);
+
+  const hasSelectedRowWithoutEpisodeFileId = useMemo(() => {
+    return visibleItems.some(
+      (item) => selectedIds.includes(item.id) && !item.episodeFileId
+    );
+  }, [visibleItems, selectedIds]);
 
   const bulkSelectOptions = useMemo(() => {
-    const { seasonSelectDisabled, episodeSelectDisabled } = items.reduce(
+    const { seasonSelectDisabled, episodeSelectDisabled } = visibleItems.reduce(
       (acc, item) => {
         if (!selectedIds.includes(item.id)) {
           return acc;
@@ -396,11 +435,11 @@ function InteractiveImportModalContentInner(
     }
 
     return options;
-  }, [allowSeriesChange, items, selectedIds]);
+  }, [allowSeriesChange, visibleItems, selectedIds]);
 
   const { totalDeleteEpisodeFileCount, totalDeleteEpisodeFileSize } =
     useMemo(() => {
-      return items.reduce(
+      return visibleItems.reduce(
         (acc, item) => {
           if (selectedIds.indexOf(item.id) > -1 && item.episodeFileId) {
             acc.totalDeleteEpisodeFileCount++;
@@ -414,7 +453,7 @@ function InteractiveImportModalContentInner(
           totalDeleteEpisodeFileSize: 0,
         }
       );
-    }, [items, selectedIds]);
+    }, [visibleItems, selectedIds]);
 
   useEffect(() => {
     if (!isDeleting && previousIsDeleting && !deleteError) {
@@ -434,35 +473,14 @@ function InteractiveImportModalContentInner(
   );
 
   const handleSelectedChange = useCallback<OnSelectedChangeCallback>(
-    ({ id, value, hasEpisodeFileId, shiftKey = false }) => {
+    ({ id, value, shiftKey = false }) => {
       toggleSelected({
         id,
         isSelected: value,
         shiftKey,
       });
-
-      setWithoutEpisodeFileIdRowsSelected(
-        hasEpisodeFileId || !value
-          ? without(withoutEpisodeFileIdRowsSelected, id as number)
-          : [...withoutEpisodeFileIdRowsSelected, id as number]
-      );
     },
-    [
-      withoutEpisodeFileIdRowsSelected,
-      setWithoutEpisodeFileIdRowsSelected,
-      toggleSelected,
-    ]
-  );
-
-  const handleValidRowChange = useCallback(
-    (id: number, isValid: boolean) => {
-      if (isValid && invalidRowsSelected.includes(id)) {
-        setInvalidRowsSelected(without(invalidRowsSelected, id));
-      } else if (!isValid && !invalidRowsSelected.includes(id)) {
-        setInvalidRowsSelected([...invalidRowsSelected, id]);
-      }
-    },
-    [invalidRowsSelected, setInvalidRowsSelected]
+    [toggleSelected]
   );
 
   const handleDeleteSelectedPress = useCallback(() => {
@@ -472,7 +490,7 @@ function InteractiveImportModalContentInner(
   const handleConfirmDelete = useCallback(() => {
     setIsConfirmDeleteModalOpen(false);
 
-    const episodeFileIds = items.reduce((acc: number[], item) => {
+    const episodeFileIds = visibleItems.reduce((acc: number[], item) => {
       if (selectedIds.indexOf(item.id) > -1 && item.episodeFileId) {
         acc.push(item.episodeFileId);
       }
@@ -481,7 +499,12 @@ function InteractiveImportModalContentInner(
     }, []);
 
     deleteEpisodeFiles({ episodeFileIds });
-  }, [items, selectedIds, setIsConfirmDeleteModalOpen, deleteEpisodeFiles]);
+  }, [
+    visibleItems,
+    selectedIds,
+    setIsConfirmDeleteModalOpen,
+    deleteEpisodeFiles,
+  ]);
 
   const handleConfirmDeleteModalClose = useCallback(() => {
     setIsConfirmDeleteModalOpen(false);
@@ -505,7 +528,7 @@ function InteractiveImportModalContentInner(
     const seenEpisodeIds = new Set<number>();
     let hasDuplicateEpisodes = false;
 
-    items.forEach((item) => {
+    visibleItems.forEach((item) => {
       const isSelected = selectedIds.indexOf(item.id) > -1;
 
       if (isSelected) {
@@ -639,7 +662,7 @@ function InteractiveImportModalContentInner(
     downloadIds,
     showImportMode,
     importMode,
-    items,
+    visibleItems,
     originalItems,
     selectedIds,
     onModalClose,
@@ -693,6 +716,8 @@ function InteractiveImportModalContentInner(
 
   const handleReprocessItems = useCallback(
     (ids: number[]) => {
+      onPinItems(ids);
+
       setReprocessingItems((prev) => {
         const newSet = new Set(prev);
 
@@ -703,7 +728,7 @@ function InteractiveImportModalContentInner(
 
       reprocessInteractiveImportItems(ids);
     },
-    [reprocessInteractiveImportItems]
+    [onPinItems, reprocessInteractiveImportItems]
   );
 
   const handleSeriesSelect = useCallback(
@@ -837,7 +862,7 @@ function InteractiveImportModalContentInner(
     ]
   );
 
-  const orderedSelectedIds = items.reduce((acc: number[], file) => {
+  const orderedSelectedIds = visibleItems.reduce((acc: number[], file) => {
     if (selectedIds.includes(file.id)) {
       acc.push(file.id);
     }
@@ -846,13 +871,123 @@ function InteractiveImportModalContentInner(
   }, []);
 
   const selectedItem = selectedIds.length
-    ? items.find((file) => file.id === selectedIds[0])
+    ? visibleItems.find((file) => file.id === selectedIds[0])
     : null;
 
   const errorMessage = getErrorMessage(
     error,
     translate('InteractiveImportLoadError')
   );
+
+  const handleTabPress = useCallback(
+    (tab: InteractiveImportTab) => {
+      if (tab === activeTab) {
+        return;
+      }
+
+      setInteractiveImportErrorMessage(null);
+      onTabChange(tab);
+    },
+    [activeTab, onTabChange]
+  );
+
+  const tabs = useMemo(() => {
+    const result: Array<{
+      key: InteractiveImportTab;
+      label: string;
+      count: number;
+      countTone?: 'warning' | 'info';
+    }> = [
+      {
+        key: 'all',
+        label: translate('AllFiles'),
+        count: items.length,
+      },
+      {
+        key: 'unmatched',
+        label: translate('InteractiveImportNoMatch'),
+        count: unmatchedCount,
+        countTone: unmatchedCount > 0 ? 'warning' : undefined,
+      },
+    ];
+
+    if (isManageEpisodes && (unsavedCount > 0 || activeTab === 'unsaved')) {
+      result.push({
+        key: 'unsaved',
+        label: translate('InteractiveImportUnsavedMatches'),
+        count: unsavedCount,
+        countTone: unsavedCount > 0 ? 'info' : undefined,
+      });
+    }
+
+    return result;
+  }, [activeTab, isManageEpisodes, items.length, unmatchedCount, unsavedCount]);
+
+  const handleTabClick = useCallback(
+    (event: React.MouseEvent<HTMLButtonElement>) => {
+      const tab = event.currentTarget.dataset.tab as
+        | InteractiveImportTab
+        | undefined;
+
+      if (tab) {
+        handleTabPress(tab);
+      }
+    },
+    [handleTabPress]
+  );
+
+  const handleTabKeyDown = useCallback(
+    (event: React.KeyboardEvent<HTMLButtonElement>) => {
+      const index = Number(event.currentTarget.dataset.index);
+
+      if (Number.isNaN(index)) {
+        return;
+      }
+
+      let nextIndex = -1;
+
+      if (event.key === 'ArrowRight') {
+        nextIndex = (index + 1) % tabs.length;
+      } else if (event.key === 'ArrowLeft') {
+        nextIndex = (index - 1 + tabs.length) % tabs.length;
+      } else if (event.key === 'Home') {
+        nextIndex = 0;
+      } else if (event.key === 'End') {
+        nextIndex = tabs.length - 1;
+      }
+
+      if (nextIndex >= 0) {
+        event.preventDefault();
+        handleTabPress(tabs[nextIndex].key);
+
+        const nextTabButton = event.currentTarget.parentElement?.children[
+          nextIndex
+        ] as HTMLButtonElement | undefined;
+
+        nextTabButton?.focus();
+      }
+    },
+    [handleTabPress, tabs]
+  );
+
+  const showTabs = isPopulated && !isFetching && !error && items.length > 0;
+  const showTabBar = showTabs || showFilterExistingFiles;
+
+  const emptyMessage = useMemo(() => {
+    if (!items.length) {
+      return translate('InteractiveImportNoFilesFound');
+    }
+
+    if (activeTab === 'unmatched') {
+      return translate('InteractiveImportAllFilesMatched');
+    }
+
+    if (activeTab === 'unsaved') {
+      return translate('InteractiveImportNoUnsavedMatches');
+    }
+
+    return translate('InteractiveImportNoFilesFound');
+  }, [activeTab, items.length]);
 
   useEffect(() => {
     if (!isReprocessing && wasReprocessing) {
@@ -862,50 +997,93 @@ function InteractiveImportModalContentInner(
 
   return (
     <ModalContent onModalClose={onModalClose}>
-      <ModalHeader>
+      <ModalHeader className={showTabBar ? styles.headerWithTabs : undefined}>
         {modalTitle} - {title || folder}
       </ModalHeader>
 
+      {showTabBar ? (
+        <div className={styles.tabBar}>
+          {showTabs ? (
+            <div className={styles.tabList} role="tablist">
+              {tabs.map((tab, index) => {
+                const isSelected = tab.key === activeTab;
+
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    tabIndex={isSelected ? 0 : -1}
+                    data-tab={tab.key}
+                    data-index={index}
+                    className={classNames(
+                      styles.tab,
+                      isSelected && styles.selectedTab
+                    )}
+                    onClick={handleTabClick}
+                    onKeyDown={handleTabKeyDown}
+                  >
+                    <span>{tab.label}</span>
+                    <span
+                      className={classNames(
+                        styles.tabCount,
+                        tab.countTone === 'warning' && styles.tabCountWarning,
+                        tab.countTone === 'info' && styles.tabCountInfo
+                      )}
+                    >
+                      {tab.count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <div />
+          )}
+
+          {showFilterExistingFiles ? (
+            <div className={styles.filterContainer}>
+              <Menu alignMenu={align.RIGHT}>
+                <MenuButton>
+                  <Icon name={icons.FILTER} size={22} />
+
+                  <div className={styles.filterText}>
+                    {filterExistingFiles
+                      ? translate('UnmappedFilesOnly')
+                      : translate('AllFiles')}
+                  </div>
+                </MenuButton>
+
+                <MenuContent>
+                  <SelectedMenuItem
+                    name="all"
+                    isSelected={!filterExistingFiles}
+                    onPress={handleFilterExistingFilesChange}
+                  >
+                    {translate('AllFiles')}
+                  </SelectedMenuItem>
+
+                  <SelectedMenuItem
+                    name="new"
+                    isSelected={filterExistingFiles}
+                    onPress={handleFilterExistingFilesChange}
+                  >
+                    {translate('UnmappedFilesOnly')}
+                  </SelectedMenuItem>
+                </MenuContent>
+              </Menu>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
       <ModalBody scrollDirection={scrollDirections.BOTH}>
-        {showFilterExistingFiles ? (
-          <div className={styles.filterContainer}>
-            <Menu alignMenu={align.RIGHT}>
-              <MenuButton>
-                <Icon name={icons.FILTER} size={22} />
-
-                <div className={styles.filterText}>
-                  {filterExistingFiles
-                    ? translate('UnmappedFilesOnly')
-                    : translate('AllFiles')}
-                </div>
-              </MenuButton>
-
-              <MenuContent>
-                <SelectedMenuItem
-                  name="all"
-                  isSelected={!filterExistingFiles}
-                  onPress={handleFilterExistingFilesChange}
-                >
-                  {translate('AllFiles')}
-                </SelectedMenuItem>
-
-                <SelectedMenuItem
-                  name="new"
-                  isSelected={filterExistingFiles}
-                  onPress={handleFilterExistingFilesChange}
-                >
-                  {translate('UnmappedFilesOnly')}
-                </SelectedMenuItem>
-              </MenuContent>
-            </Menu>
-          </div>
-        ) : null}
-
         {isFetching ? <LoadingIndicator /> : null}
 
         {error ? <div>{errorMessage}</div> : null}
 
-        {isPopulated && !!items.length && !isFetching && !isFetching ? (
+        {isPopulated && !!visibleItems.length && !isFetching ? (
           <Table
             columns={columns}
             horizontalScroll={true}
@@ -918,7 +1096,7 @@ function InteractiveImportModalContentInner(
             onSelectAllChange={handleSelectAllChange}
           >
             <TableBody>
-              {items.map((item) => {
+              {visibleItems.map((item) => {
                 return (
                   <InteractiveImportRow
                     key={item.id}
@@ -929,7 +1107,6 @@ function InteractiveImportModalContentInner(
                     isReprocessing={reprocessingItems.has(item.id)}
                     onReprocessItems={handleReprocessItems}
                     onSelectedChange={handleSelectedChange}
-                    onValidRowChange={handleValidRowChange}
                   />
                 );
               })}
@@ -937,9 +1114,11 @@ function InteractiveImportModalContentInner(
           </Table>
         ) : null}
 
-        {isPopulated && !items.length && !isFetching
-          ? translate('InteractiveImportNoFilesFound')
-          : null}
+        {isPopulated && !visibleItems.length && !isFetching && !error ? (
+          <div className={items.length ? styles.emptyState : undefined}>
+            {emptyMessage}
+          </div>
+        ) : null}
       </ModalBody>
 
       <ModalFooter className={styles.footer}>
@@ -950,7 +1129,7 @@ function InteractiveImportModalContentInner(
               kind={kinds.DANGER}
               isSpinning={isDeleting}
               isDisabled={
-                !selectedIds.length || !!withoutEpisodeFileIdRowsSelected.length
+                !selectedIds.length || hasSelectedRowWithoutEpisodeFileId
               }
               onPress={handleDeleteSelectedPress}
             >
@@ -989,7 +1168,7 @@ function InteractiveImportModalContentInner(
 
           <Button
             kind={kinds.SUCCESS}
-            isDisabled={!selectedIds.length || !!invalidRowsSelected.length}
+            isDisabled={!selectedIds.length || hasInvalidSelectedRow}
             onPress={handleImportSelectedPress}
           >
             {folder ? translate('Apply') : translate('Import')}
@@ -1106,20 +1285,157 @@ function InteractiveImportModalContent(
     optionsStore = interactiveImportOptionsStore,
   } = props;
 
-  const { data } = useInteractiveImport(
-    {
-      downloadIds,
-      seriesId,
-      seasonNumber,
-      folder,
-      filterExistingFiles,
+  const isManageEpisodes = seriesId != null && !downloadIds;
+
+  const [activeTab, setActiveTab] = useState<InteractiveImportTab>('all');
+  const [pinnedItemIds, setPinnedItemIds] = useState<Set<number>>(
+    () => new Set()
+  );
+  const [savedItemIds, setSavedItemIds] = useState<Set<number>>(
+    () => new Set()
+  );
+
+  const { data, originalItems, isFetching, isFetched, error } =
+    useInteractiveImport(
+      {
+        downloadIds,
+        seriesId,
+        seasonNumber,
+        folder,
+        filterExistingFiles,
+      },
+      optionsStore
+    );
+
+  const downloadIdsKey = downloadIds?.join(',') ?? '';
+
+  useEffect(() => {
+    setPinnedItemIds(new Set());
+    setSavedItemIds(new Set());
+    setActiveTab((currentTab) =>
+      !isManageEpisodes && currentTab === 'unsaved' ? 'all' : currentTab
+    );
+  }, [
+    isManageEpisodes,
+    downloadIdsKey,
+    seriesId,
+    seasonNumber,
+    folder,
+    filterExistingFiles,
+  ]);
+
+  useEffect(() => {
+    const incomingSavedIds = data.reduce<number[]>((acc, item) => {
+      if (item.episodeFileId) {
+        acc.push(item.id);
+      }
+
+      return acc;
+    }, []);
+
+    if (!incomingSavedIds.length) {
+      return;
+    }
+
+    setSavedItemIds((prev) => {
+      if (incomingSavedIds.every((id) => prev.has(id))) {
+        return prev;
+      }
+
+      const next = new Set(prev);
+
+      incomingSavedIds.forEach((id) => next.add(id));
+
+      return next;
+    });
+  }, [data]);
+
+  const isSavedItem = useCallback(
+    (item: InteractiveImport) =>
+      Boolean(item.episodeFileId) || savedItemIds.has(item.id),
+    [savedItemIds]
+  );
+
+  const unmatchedCount = useMemo(() => {
+    return data.reduce(
+      (count, item) => count + (hasEpisodeMatch(item) ? 0 : 1),
+      0
+    );
+  }, [data]);
+
+  const unsavedCount = useMemo(() => {
+    if (!isManageEpisodes) {
+      return 0;
+    }
+
+    return data.reduce(
+      (count, item) =>
+        count + (hasEpisodeMatch(item) && !isSavedItem(item) ? 1 : 0),
+      0
+    );
+  }, [data, isManageEpisodes, isSavedItem]);
+
+  const visibleItems = useMemo(() => {
+    if (activeTab === 'all') {
+      return data;
+    }
+
+    if (activeTab === 'unmatched') {
+      return data.filter(
+        (item) => !hasEpisodeMatch(item) || pinnedItemIds.has(item.id)
+      );
+    }
+
+    return data.filter(
+      (item) =>
+        (hasEpisodeMatch(item) && !isSavedItem(item)) ||
+        pinnedItemIds.has(item.id)
+    );
+  }, [activeTab, data, isSavedItem, pinnedItemIds]);
+
+  const handleTabChange = useCallback((tab: InteractiveImportTab) => {
+    setActiveTab(tab);
+    setPinnedItemIds(new Set());
+  }, []);
+
+  const handlePinItems = useCallback(
+    (ids: number[]) => {
+      if (activeTab === 'all' || !ids.length) {
+        return;
+      }
+
+      setPinnedItemIds((prev) => {
+        if (ids.every((id) => prev.has(id))) {
+          return prev;
+        }
+
+        const next = new Set(prev);
+
+        ids.forEach((id) => next.add(id));
+
+        return next;
+      });
     },
-    optionsStore
+    [activeTab]
   );
 
   return (
-    <SelectProvider<InteractiveImport> items={data}>
-      <InteractiveImportModalContentInner {...props} />
+    <SelectProvider<InteractiveImport> items={visibleItems}>
+      <InteractiveImportModalContentInner
+        {...props}
+        items={data}
+        visibleItems={visibleItems}
+        originalItems={originalItems}
+        isFetching={isFetching}
+        isPopulated={isFetched}
+        error={error}
+        isManageEpisodes={isManageEpisodes}
+        activeTab={activeTab}
+        unmatchedCount={unmatchedCount}
+        unsavedCount={unsavedCount}
+        onTabChange={handleTabChange}
+        onPinItems={handlePinItems}
+      />
     </SelectProvider>
   );
 }
