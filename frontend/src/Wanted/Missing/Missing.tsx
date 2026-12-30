@@ -22,14 +22,12 @@ import TableOptionsModal from 'Components/Table/TableOptions/TableOptionsModal';
 import TablePager from 'Components/Table/TablePager';
 import Episode from 'Episode/Episode';
 import { useToggleEpisodesMonitored } from 'Episode/useEpisode';
-import { Filter } from 'Filters/Filter';
 import { useCustomFiltersList } from 'Filters/useCustomFilters';
 import { align, icons, kinds } from 'Helpers/Props';
 import { SortDirection } from 'Helpers/Props/sortDirections';
 import InteractiveImportModal from 'InteractiveImport/InteractiveImportModal';
 import { CheckInputChanged } from 'typings/inputs';
 import { TableOptionsChangePayload } from 'typings/Table';
-import getFilterValue from 'Utilities/Filter/getFilterValue';
 import selectUniqueIds from 'Utilities/Object/selectUniqueIds';
 import {
   registerPagePopulator,
@@ -37,22 +35,17 @@ import {
 } from 'Utilities/pagePopulator';
 import translate from 'Utilities/String/translate';
 import toWantedSearchCommandBody from 'Wanted/toWantedSearchCommandBody';
+import WantedFilterBar from 'Wanted/WantedFilterBar';
+import { getMonitoredMode, hasWantedFilters } from 'Wanted/wantedFilters';
 import MissingFilterModal from './MissingFilterModal';
 import {
-  setMissingOption,
+  setMissingFilter,
   setMissingOptions,
   setMissingSort,
   useMissingOptions,
 } from './missingOptionsStore';
 import MissingRow from './MissingRow';
-import useMissing, { FILTERS, useFilters } from './useMissing';
-
-function getMonitoredValue(
-  filters: Filter[],
-  selectedFilterKey: string | number
-): boolean {
-  return !!getFilterValue(filters, selectedFilterKey, 'monitored', false);
-}
+import useMissing, { useFilters } from './useMissing';
 
 function MissingContent() {
   const executeCommand = useExecuteCommand();
@@ -70,8 +63,14 @@ function MissingContent() {
     filters: activeFilters,
   } = useMissing();
 
-  const { columns, pageSize, sortKey, sortDirection, selectedFilterKey } =
-    useMissingOptions();
+  const {
+    columns,
+    pageSize,
+    sortKey,
+    sortDirection,
+    selectedFilterKey,
+    quickFilters,
+  } = useMissingOptions();
 
   const filters = useFilters();
   const customFilters = useCustomFiltersList('wanted.missing');
@@ -90,6 +89,7 @@ function MissingContent() {
     getSelectedIds,
     selectAll,
     unselectAll,
+    useSelectedIds,
   } = useSelect<Episode>();
 
   const [isConfirmSearchAllModalOpen, setIsConfirmSearchAllModalOpen] =
@@ -102,7 +102,13 @@ function MissingContent() {
     '/wanted/missing',
   ]);
 
-  const isShowingMonitored = getMonitoredValue(FILTERS, selectedFilterKey);
+  const selectedIds = useSelectedIds();
+  const monitoredMode = getMonitoredMode(activeFilters);
+  const isShowingMonitored =
+    monitoredMode === 'all'
+      ? !selectedIds.length ||
+        records.some((r) => r.monitored && selectedIds.includes(r.id))
+      : monitoredMode === 'monitored';
   const isSearchingForEpisodes =
     isSearchingForAllEpisodes || isSearchingForSelectedEpisodes;
 
@@ -171,7 +177,7 @@ function MissingContent() {
   }, []);
 
   const handleFilterSelect = useCallback((filterKey: number | string) => {
-    setMissingOption('selectedFilterKey', filterKey);
+    setMissingFilter({ selectedFilterKey: filterKey, quickFilters: null });
   }, []);
 
   const handleSortPress = useCallback(
@@ -180,8 +186,9 @@ function MissingContent() {
         sortKey,
         sortDirection,
       });
+      goToPage(1);
     },
-    []
+    [goToPage]
   );
 
   const handleTableOptionChange = useCallback(
@@ -233,7 +240,10 @@ function MissingContent() {
               anySelected ? translate('SearchSelected') : translate('SearchAll')
             }
             iconName={icons.SEARCH}
-            isDisabled={isSearchingForEpisodes}
+            isDisabled={
+              isSearchingForEpisodes ||
+              (!anySelected && quickFilters.inQueue === true)
+            }
             isSpinning={isSearchingForEpisodes}
             onPress={
               anySelected ? handleSearchSelectedPress : handleSearchAllPress
@@ -301,6 +311,15 @@ function MissingContent() {
             title={translate('Missing')}
           />
 
+          <WantedFilterBar
+            selectedFilterKey={selectedFilterKey}
+            quickFilters={quickFilters}
+            activeFilters={activeFilters}
+            filters={filters}
+            customFilters={customFilters}
+            onChange={setMissingFilter}
+          />
+
           {isFetching && isLoading ? <LoadingIndicator /> : null}
 
           {!isFetching && error ? (
@@ -308,7 +327,11 @@ function MissingContent() {
           ) : null}
 
           {!isLoading && !error && !records.length ? (
-            <PageMessage>{translate('MissingNoItems')}</PageMessage>
+            <PageMessage>
+              {hasWantedFilters({ selectedFilterKey, quickFilters })
+                ? translate('AllResultsAreHiddenByTheAppliedFilter')
+                : translate('MissingNoItems')}
+            </PageMessage>
           ) : null}
 
           {!isLoading && !error && !!records.length ? (

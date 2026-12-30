@@ -29,13 +29,11 @@ import TablePager from 'Components/Table/TablePager';
 import Episode from 'Episode/Episode';
 import { useToggleEpisodesMonitored } from 'Episode/useEpisode';
 import EpisodeFileProvider from 'EpisodeFile/EpisodeFileProvider';
-import { Filter } from 'Filters/Filter';
 import { useCustomFiltersList } from 'Filters/useCustomFilters';
 import { align, icons, kinds } from 'Helpers/Props';
 import { SortDirection } from 'Helpers/Props/sortDirections';
 import { CheckInputChanged } from 'typings/inputs';
 import { TableOptionsChangePayload } from 'typings/Table';
-import getFilterValue from 'Utilities/Filter/getFilterValue';
 import selectUniqueIds from 'Utilities/Object/selectUniqueIds';
 import {
   registerPagePopulator,
@@ -43,22 +41,17 @@ import {
 } from 'Utilities/pagePopulator';
 import translate from 'Utilities/String/translate';
 import toWantedSearchCommandBody from 'Wanted/toWantedSearchCommandBody';
+import WantedFilterBar from 'Wanted/WantedFilterBar';
+import { getMonitoredMode, hasWantedFilters } from 'Wanted/wantedFilters';
 import CutoffUnmetFilterModal from './CutoffUnmetFilterModal';
 import {
-  setCutoffUnmetOption,
+  setCutoffUnmetFilter,
   setCutoffUnmetOptions,
   setCutoffUnmetSort,
   useCutoffUnmetOptions,
 } from './cutoffUnmetOptionsStore';
 import CutoffUnmetRow from './CutoffUnmetRow';
 import useCutoffUnmet, { FILTERS } from './useCutoffUnmet';
-
-function getMonitoredValue(
-  filters: Filter[],
-  selectedFilterKey: string | number
-): boolean {
-  return !!getFilterValue(filters, selectedFilterKey, 'monitored', false);
-}
 
 function CutoffUnmetContent() {
   const executeCommand = useExecuteCommand();
@@ -78,8 +71,14 @@ function CutoffUnmetContent() {
 
   const customFilters = useCustomFiltersList('wanted.cutoffUnmet');
 
-  const { columns, pageSize, sortKey, sortDirection, selectedFilterKey } =
-    useCutoffUnmetOptions();
+  const {
+    columns,
+    pageSize,
+    sortKey,
+    sortDirection,
+    selectedFilterKey,
+    quickFilters,
+  } = useCutoffUnmetOptions();
 
   const isSearchingForAllEpisodes = useCommandExecuting(
     CommandNames.CutoffUnmetEpisodeSearch
@@ -95,6 +94,7 @@ function CutoffUnmetContent() {
     getSelectedIds,
     selectAll,
     unselectAll,
+    useSelectedIds,
   } = useSelect<Episode>();
 
   const [isConfirmSearchAllModalOpen, setIsConfirmSearchAllModalOpen] =
@@ -104,7 +104,13 @@ function CutoffUnmetContent() {
     '/wanted/cutoff',
   ]);
 
-  const isShowingMonitored = getMonitoredValue(FILTERS, selectedFilterKey);
+  const selectedIds = useSelectedIds();
+  const monitoredMode = getMonitoredMode(activeFilters);
+  const isShowingMonitored =
+    monitoredMode === 'all'
+      ? !selectedIds.length ||
+        records.some((r) => r.monitored && selectedIds.includes(r.id))
+      : monitoredMode === 'monitored';
   const isSearchingForEpisodes =
     isSearchingForAllEpisodes || isSearchingForSelectedEpisodes;
 
@@ -169,7 +175,7 @@ function CutoffUnmetContent() {
   }, [isShowingMonitored, getSelectedIds, toggleEpisodesMonitored]);
 
   const handleFilterSelect = useCallback((filterKey: number | string) => {
-    setCutoffUnmetOption('selectedFilterKey', filterKey);
+    setCutoffUnmetFilter({ selectedFilterKey: filterKey, quickFilters: null });
   }, []);
 
   const handleSortPress = useCallback(
@@ -178,8 +184,9 @@ function CutoffUnmetContent() {
         sortKey,
         sortDirection,
       });
+      goToPage(1);
     },
-    []
+    [goToPage]
   );
 
   const handleTableOptionChange = useCallback(
@@ -234,7 +241,10 @@ function CutoffUnmetContent() {
               anySelected ? translate('SearchSelected') : translate('SearchAll')
             }
             iconName={icons.SEARCH}
-            isDisabled={isSearchingForEpisodes}
+            isDisabled={
+              isSearchingForEpisodes ||
+              (!anySelected && quickFilters.inQueue === true)
+            }
             isSpinning={isSearchingForEpisodes}
             onPress={
               anySelected ? handleSearchSelectedPress : handleSearchAllPress
@@ -289,6 +299,16 @@ function CutoffUnmetContent() {
             title={translate('CutoffUnmet')}
           />
 
+          <WantedFilterBar
+            selectedFilterKey={selectedFilterKey}
+            quickFilters={quickFilters}
+            activeFilters={activeFilters}
+            filters={FILTERS}
+            customFilters={customFilters}
+            showResolutions={true}
+            onChange={setCutoffUnmetFilter}
+          />
+
           {isFetching && isLoading ? <LoadingIndicator /> : null}
 
           {!isFetching && error ? (
@@ -298,7 +318,11 @@ function CutoffUnmetContent() {
           ) : null}
 
           {!isLoading && !error && !records.length ? (
-            <PageMessage>{translate('CutoffUnmetNoItems')}</PageMessage>
+            <PageMessage>
+              {hasWantedFilters({ selectedFilterKey, quickFilters })
+                ? translate('AllResultsAreHiddenByTheAppliedFilter')
+                : translate('CutoffUnmetNoItems')}
+            </PageMessage>
           ) : null}
 
           {!isLoading && !error && !!records.length ? (

@@ -6,16 +6,17 @@ import TableSelectCell from 'Components/Table/Cells/TableSelectCell';
 import Column from 'Components/Table/Column';
 import TableRow from 'Components/Table/TableRow';
 import Episode from 'Episode/Episode';
+import EpisodeNumber from 'Episode/EpisodeNumber';
 import EpisodeSearchCell from 'Episode/EpisodeSearchCell';
 import EpisodeStatus from 'Episode/EpisodeStatus';
 import EpisodeTitleLink from 'Episode/EpisodeTitleLink';
-import SeasonEpisodeNumber from 'Episode/SeasonEpisodeNumber';
 import EpisodeFileLanguages from 'EpisodeFile/EpisodeFileLanguages';
 import EpisodeFileQuality from 'EpisodeFile/EpisodeFileQuality';
 import MediaInfo from 'EpisodeFile/MediaInfo';
 import SeriesTitleLink from 'Series/SeriesTitleLink';
 import { useSingleSeries } from 'Series/useSeries';
 import { SelectStateInputProps } from 'typings/props';
+import translate from 'Utilities/String/translate';
 import styles from './CutoffUnmetRow.module.css';
 
 interface CutoffUnmetRowProps
@@ -100,10 +101,18 @@ function CutoffUnmetRow({
           );
         }
 
-        if (name === 'episode') {
+        if (name === 'episodes.seasonNumber') {
+          return (
+            <TableRowCell key={name} className={styles.season}>
+              {seasonNumber === 0 ? translate('Specials') : seasonNumber}
+            </TableRowCell>
+          );
+        }
+
+        if (name === 'episodes.episodeNumber') {
           return (
             <TableRowCell key={name} className={styles.episode}>
-              <SeasonEpisodeNumber
+              <EpisodeNumber
                 seasonNumber={seasonNumber}
                 episodeNumber={episodeNumber}
                 absoluteEpisodeNumber={absoluteEpisodeNumber}

@@ -1,5 +1,5 @@
 import { keepPreviousData } from '@tanstack/react-query';
-import { useEffect, useMemo } from 'react';
+import { useEffect } from 'react';
 import Episode from 'Episode/Episode';
 import { setEpisodeQueryKey } from 'Episode/useEpisode';
 import { Filter, FilterBuilderProp } from 'Filters/Filter';
@@ -7,8 +7,8 @@ import { useCustomFiltersList } from 'Filters/useCustomFilters';
 import usePage from 'Helpers/Hooks/usePage';
 import usePagedApiQuery from 'Helpers/Hooks/usePagedApiQuery';
 import { filterBuilderValueTypes } from 'Helpers/Props';
-import findSelectedFilters from 'Utilities/Filter/findSelectedFilters';
 import translate from 'Utilities/String/translate';
+import { useWantedFilters } from 'Wanted/wantedFilters';
 import { useMissingOptions } from './missingOptionsStore';
 
 export const FILTERS: Filter[] = [
@@ -88,13 +88,11 @@ export const FILTER_BUILDER: FilterBuilderProp<Episode>[] = [
 
 const useMissing = () => {
   const { page, goToPage } = usePage('missing');
-  const { pageSize, selectedFilterKey, sortKey, sortDirection } =
-    useMissingOptions();
+  const options = useMissingOptions();
+  const { pageSize, sortKey, sortDirection } = options;
   const customFilters = useCustomFiltersList('wanted.missing');
 
-  const filters = useMemo(() => {
-    return findSelectedFilters(selectedFilterKey, FILTERS, customFilters);
-  }, [selectedFilterKey, customFilters]);
+  const filters = useWantedFilters(options, FILTERS, customFilters);
 
   const { isPlaceholderData, queryKey, ...query } = usePagedApiQuery<Episode>({
     path: '/wanted/missing',

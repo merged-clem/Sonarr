@@ -1,4 +1,10 @@
-.episode,
+.season,
+.episode {
+  composes: cell from 'Components/Table/Cells/TableRowCell.module.css';
+
+  width: 85px;
+}
+
 .languages,
 .audio,
 .video,

@@ -2,7 +2,7 @@ import React, { useCallback } from 'react';
 import { SetFilter } from 'Components/Filter/Filter';
 import FilterModal, { FilterModalProps } from 'Components/Filter/FilterModal';
 import Episode from 'Episode/Episode';
-import { setCutoffUnmetOption } from './cutoffUnmetOptionsStore';
+import { setCutoffUnmetFilter } from './cutoffUnmetOptionsStore';
 import useCutoffUnmet, { FILTER_BUILDER } from './useCutoffUnmet';
 
 type CutoffUnmetFilterModalProps = FilterModalProps<Episode>;
@@ -13,7 +13,7 @@ export default function CutoffUnmetFilterModal(
   const { records } = useCutoffUnmet();
 
   const dispatchSetFilter = useCallback(({ selectedFilterKey }: SetFilter) => {
-    setCutoffUnmetOption('selectedFilterKey', selectedFilterKey);
+    setCutoffUnmetFilter({ selectedFilterKey, quickFilters: null });
   }, []);
 
   return (

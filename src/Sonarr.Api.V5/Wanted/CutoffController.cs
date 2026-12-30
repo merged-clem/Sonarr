@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.Datastore;
 using NzbDrone.Core.DecisionEngine.Specifications;
+using NzbDrone.Core.Download.Pending;
+using NzbDrone.Core.Queue;
 using NzbDrone.Core.Tv;
 using NzbDrone.SignalR;
 using Sonarr.Api.V5.Episodes;
@@ -16,22 +18,29 @@ namespace Sonarr.Api.V5.Wanted;
 public class CutoffController : EpisodeControllerWithSignalR
 {
     private readonly IEpisodeCutoffService _episodeCutoffService;
+    private readonly IQueueService _queueService;
+    private readonly IPendingReleaseService _pendingReleaseService;
 
     public CutoffController(IEpisodeCutoffService episodeCutoffService,
                         IEpisodeService episodeService,
                         ISeriesService seriesService,
                         IUpgradableSpecification upgradableSpecification,
                         ICustomFormatCalculationService formatCalculator,
+                        IQueueService queueService,
+                        IPendingReleaseService pendingReleaseService,
                         IBroadcastSignalRMessage signalRBroadcaster)
         : base(episodeService, seriesService, upgradableSpecification, formatCalculator, signalRBroadcaster)
     {
         _episodeCutoffService = episodeCutoffService;
+        _queueService = queueService;
+        _pendingReleaseService = pendingReleaseService;
     }
 
     [HttpGet]
     [Produces("application/json")]
     public Ok<PagingResource<EpisodeResource>> GetCutoffUnmetEpisodes(
         [FromQuery] PagingRequestResource paging,
+        [FromQuery] WantedEpisodeFilter filter,
         [FromQuery] bool monitored = true,
         [FromQuery] List<int>? seriesIds = null,
         [FromQuery] List<int>? qualityProfileIds = null,
@@ -42,24 +51,27 @@ public class CutoffController : EpisodeControllerWithSignalR
     {
         var pagingResource = new PagingResource<EpisodeResource>(paging);
         var pagingSpec = pagingResource.MapToPagingSpec<EpisodeResource, Episode>(
-            new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            new HashSet<string>(EpisodeFileSortKeys.Names, StringComparer.OrdinalIgnoreCase)
             {
                 "episodes.airDateUtc",
+                "episodes.episodeNumber",
                 "episodes.lastSearchTime",
+                "episodes.seasonNumber",
+                "episodes.title",
                 "series.sortTitle",
+                "status",
                 "quality"
             },
             "episodes.airDateUtc",
             SortDirection.Ascending);
 
-        if (monitored)
-        {
-            pagingSpec.FilterExpressions.Add(v => v.Monitored == true && v.Series.Monitored == true);
-        }
-        else
-        {
-            pagingSpec.FilterExpressions.Add(v => v.Monitored == false || v.Series.Monitored == false);
-        }
+        var queuedEpisodeIds = _queueService.GetQueue()
+            .Concat(_pendingReleaseService.GetPendingQueue())
+            .SelectMany(q => q.Episodes.Select(e => e.Id))
+            .Distinct()
+            .ToList();
+
+        filter.Apply(pagingSpec, monitored, queuedEpisodeIds);
 
         if (seriesIds?.Any() == true)
         {
@@ -80,7 +92,7 @@ public class CutoffController : EpisodeControllerWithSignalR
         var includeEpisodeFile = includeSubresources.Contains(CutoffSubresource.EpisodeFile);
         var includeImages = includeSubresources.Contains(CutoffSubresource.Images);
 
-        var resource = pagingSpec.ApplyToPage(spec => _episodeCutoffService.EpisodesWhereCutoffUnmet(spec, seriesTags, quality), v => MapToResource(v, includeSeries, includeEpisodeFile, includeImages));
+        var resource = pagingSpec.ApplyToPage(spec => _episodeCutoffService.EpisodesWhereCutoffUnmet(spec, seriesTags, quality, queuedEpisodeIds, filter.HasSpecials()), v => MapToResource(v, includeSeries, includeEpisodeFile, includeImages));
 
         return TypedResults.Ok(resource);
     }
