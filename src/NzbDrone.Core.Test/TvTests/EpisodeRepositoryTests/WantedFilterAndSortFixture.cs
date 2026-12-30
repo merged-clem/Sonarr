@@ -5,6 +5,7 @@ using FizzWare.NBuilder;
 using FluentAssertions;
 using NUnit.Framework;
 using NzbDrone.Core.Datastore;
+using NzbDrone.Core.DownloadMatching;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MediaFiles.MediaInfo;
@@ -109,6 +110,26 @@ namespace NzbDrone.Core.Test.TvTests.EpisodeRepositoryTests
         private List<int> SortedCutoff(string sortKey, SortDirection direction, List<int> queued = null)
         {
             return Subject.EpisodesWhereCutoffUnmet(Spec(sortKey, direction), _qualitiesBelowCutoff, false, null, null, InQueue(queued)).Records.Select(e => e.Id).ToList();
+        }
+
+        [Test]
+        public void should_filter_by_what_was_found_in_the_downloads_folder()
+        {
+            var found = GivenEpisode(_alpha, 1, 41, _ => { });
+            var other = GivenEpisode(_alpha, 1, 42, _ => { });
+            var filter = new WantedEpisodeFilter { DownloadMatches = [DownloadMatchState.Ready] };
+
+            List<int> Find(List<int> matched)
+            {
+                var spec = Spec();
+                filter.Apply(spec, true, [], matched);
+
+                return Subject.EpisodesWithoutFiles(spec, true, null, InQueue(null)).Records.Select(e => e.Id).ToList();
+            }
+
+            Find([found.Id]).Should().Equal(found.Id).And.NotContain(other.Id);
+            Find([]).Should().BeEmpty();
+            Find(null).Should().BeEmpty();
         }
 
         [Test]

@@ -54,7 +54,7 @@ function InteractiveImportModal(props: InteractiveImportModalProps) {
       closeOnBackgroundClick={false}
       onModalClose={onModalClose}
     >
-      {folderPath || downloadIds ? (
+      {folderPath || downloadIds || props.isDownloadMatches ? (
         <InteractiveImportModalContent
           {...otherProps}
           folder={folderPath}

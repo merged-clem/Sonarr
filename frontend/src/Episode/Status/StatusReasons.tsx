@@ -1,5 +1,6 @@
 import classNames from 'classnames';
-import React, { ReactNode } from 'react';
+import React, { ReactNode, useMemo } from 'react';
+import ReviewDownloadMatchesButton from 'DownloadMatch/ReviewDownloadMatchesButton';
 import { useUiSettingsValues } from 'Settings/UI/useUiSettings';
 import formatDateTime from 'Utilities/Date/formatDateTime';
 import translate from 'Utilities/String/translate';
@@ -44,6 +45,18 @@ function getMessages(
   return [...generalMessages, { title: '', messages: [reference] }];
 }
 
+function ReviewButton({ episodeId }: { episodeId: number }) {
+  const episodeIds = useMemo(() => [episodeId], [episodeId]);
+
+  return (
+    <div className={styles.action}>
+      <ReviewDownloadMatchesButton episodeIds={episodeIds}>
+        {translate('DownloadMatchImportEpisode')}
+      </ReviewDownloadMatchesButton>
+    </div>
+  );
+}
+
 function StatusReasons({
   className,
   reasons,
@@ -54,13 +67,26 @@ function StatusReasons({
   return (
     <ul className={classNames(styles.reasons, className)}>
       {reasons.map((reason) => {
-        const { key, prefix, label, subject, date, isProblem } = reason;
+        const {
+          key,
+          prefix,
+          label,
+          subject,
+          date,
+          isProblem,
+          isImportable,
+          importEpisodeId,
+        } = reason;
         const messages = getMessages(reason, packReference);
 
         return (
           <li
             key={key}
-            className={classNames(styles.reason, isProblem && styles.problem)}
+            className={classNames(
+              styles.reason,
+              isProblem && styles.problem,
+              isImportable && styles.importable
+            )}
           >
             <div>
               {prefix ? <span className={styles.prefix}>{prefix}</span> : null}
@@ -92,6 +118,10 @@ function StatusReasons({
                 ))}
               </div>
             ))}
+
+            {importEpisodeId ? (
+              <ReviewButton episodeId={importEpisodeId} />
+            ) : null}
           </li>
         );
       })}

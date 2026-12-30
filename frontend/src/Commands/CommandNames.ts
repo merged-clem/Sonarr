@@ -9,6 +9,7 @@ enum CommandNames {
   DeleteUpdateLogFiles = 'DeleteUpdateLogFiles',
   DownloadedEpisodesScan = 'DownloadedEpisodesScan',
   EpisodeSearch = 'EpisodeSearch',
+  FindDownloadedEpisodes = 'FindDownloadedEpisodes',
   ManualImport = 'ManualImport',
   MissingEpisodeSearch = 'MissingEpisodeSearch',
   MoveSeries = 'MoveSeries',

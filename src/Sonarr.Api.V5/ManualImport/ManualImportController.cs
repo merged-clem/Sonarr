@@ -2,9 +2,11 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Common.Extensions;
+using NzbDrone.Core.DownloadMatching;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.MediaFiles.EpisodeImport.Manual;
 using NzbDrone.Core.Qualities;
+using Sonarr.Api.V5.DownloadMatching;
 using Sonarr.Http;
 using Sonarr.Http.REST;
 
@@ -14,16 +16,32 @@ namespace Sonarr.Api.V5.ManualImport;
 public class ManualImportController : Controller
 {
     private readonly IManualImportService _manualImportService;
+    private readonly IDownloadMatchService _downloadMatchService;
 
-    public ManualImportController(IManualImportService manualImportService)
+    public ManualImportController(IManualImportService manualImportService, IDownloadMatchService downloadMatchService)
     {
         _manualImportService = manualImportService;
+        _downloadMatchService = downloadMatchService;
     }
 
     [HttpGet]
     [Produces("application/json")]
-    public Ok<List<ManualImportResource>> GetMediaFiles(string? folder, int? seriesId, int? seasonNumber, [FromQuery] string[]? downloadIds = null, bool filterExistingFiles = true)
+    public Ok<List<ManualImportResource>> GetMediaFiles(string? folder, int? seriesId, int? seasonNumber, [FromQuery] string[]? downloadIds = null, bool filterExistingFiles = true, bool downloadMatches = false, [FromQuery] List<int>? episodeIds = null)
     {
+        // The files that checking the downloads folder found for these episodes, or for every episode when there are none
+        if (downloadMatches)
+        {
+            return TypedResults.Ok(_downloadMatchService.GetImportItems(episodeIds ?? [])
+                .Select(match =>
+                {
+                    var resource = AddQualityWeight(match.Item.ToResource());
+                    resource.DownloadMatch = match.ToImportResource();
+
+                    return resource;
+                })
+                .ToList());
+        }
+
         if (seriesId.HasValue && downloadIds == null)
         {
             return TypedResults.Ok(_manualImportService.GetMediaFiles(seriesId.Value, seasonNumber)

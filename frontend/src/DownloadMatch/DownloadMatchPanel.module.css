@@ -1,0 +1,59 @@
+.panel {
+  composes: alert from 'Components/Alert.module.css';
+
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+  gap: 12px 24px;
+}
+
+.content {
+  flex: 1 1 400px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.steps {
+  margin: 6px 0;
+  padding-left: 20px;
+}
+
+.problems {
+  margin-top: 6px;
+}
+
+.folder {
+  display: flex;
+  align-items: center;
+  margin-top: 10px;
+  max-width: 560px;
+  gap: 8px;
+}
+
+.folderInput {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.progress {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 20px;
+  font-size: 13px;
+  gap: 6px;
+}
+
+.progressPath {
+  min-height: 18px;
+  color: var(--inkMuted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}

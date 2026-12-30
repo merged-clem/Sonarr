@@ -18,6 +18,9 @@ interface InteractiveImportParams {
   seasonNumber?: number;
   folder?: string;
   filterExistingFiles?: boolean;
+  // The files that were found by checking the downloads folder, for all episodes when none are given
+  downloadMatches?: boolean;
+  episodeIds?: number[];
 }
 
 const useInteractiveImport = (
@@ -154,7 +157,16 @@ export const useReprocessInteractiveImportItems = () => {
                 (updatedItem) => updatedItem.id === oldItem.id
               );
 
-              return reprocessedItem ? reprocessedItem : oldItem;
+              if (!reprocessedItem) {
+                return oldItem;
+              }
+
+              return oldItem.downloadMatch
+                ? {
+                    ...reprocessedItem,
+                    downloadMatch: { ...oldItem.downloadMatch, isEdited: true },
+                  }
+                : reprocessedItem;
             });
           }
         );

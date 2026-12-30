@@ -1,0 +1,15 @@
+.cell {
+  padding: 0 10px 12px 48px;
+  color: var(--inkMuted);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.caution {
+  color: var(--ink);
+}
+
+.rejection {
+  color: var(--dangerColor);
+}

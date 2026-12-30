@@ -22,6 +22,8 @@ import ModalHeader from 'Components/Modal/ModalHeader';
 import Column from 'Components/Table/Column';
 import Table from 'Components/Table/Table';
 import TableBody from 'Components/Table/TableBody';
+import DownloadMatchImportDetails from 'DownloadMatch/DownloadMatchImportDetails';
+import DownloadMatchImportSummary from 'DownloadMatch/DownloadMatchImportSummary';
 import { EpisodeFile } from 'EpisodeFile/EpisodeFile';
 import {
   useDeleteEpisodeFiles,
@@ -220,6 +222,9 @@ function isValidInteractiveImportItem(item: InteractiveImport) {
 
 export interface InteractiveImportModalContentProps {
   downloadIds?: string[];
+  // Shows the files that were found by checking the downloads folder
+  isDownloadMatches?: boolean;
+  episodeIds?: number[];
   seriesId?: number;
   seasonNumber?: number;
   showSeries?: boolean;
@@ -257,6 +262,7 @@ function InteractiveImportModalContentInner(
 ) {
   const {
     downloadIds,
+    isDownloadMatches = false,
     allowSeriesChange = true,
     showSeries = true,
     showFilterExistingFiles = false,
@@ -862,6 +868,11 @@ function InteractiveImportModalContentInner(
     ]
   );
 
+  const selectedItems = useMemo(
+    () => visibleItems.filter((item) => selectedIds.includes(item.id)),
+    [visibleItems, selectedIds]
+  );
+
   const orderedSelectedIds = visibleItems.reduce((acc: number[], file) => {
     if (selectedIds.includes(file.id)) {
       acc.push(file.id);
@@ -974,6 +985,10 @@ function InteractiveImportModalContentInner(
   const showTabBar = showTabs || showFilterExistingFiles;
 
   const emptyMessage = useMemo(() => {
+    if (!items.length && isDownloadMatches) {
+      return translate('DownloadMatchNoItems');
+    }
+
     if (!items.length) {
       return translate('InteractiveImportNoFilesFound');
     }
@@ -987,7 +1002,7 @@ function InteractiveImportModalContentInner(
     }
 
     return translate('InteractiveImportNoFilesFound');
-  }, [activeTab, items.length]);
+  }, [activeTab, items.length, isDownloadMatches]);
 
   useEffect(() => {
     if (!isReprocessing && wasReprocessing) {
@@ -1081,6 +1096,13 @@ function InteractiveImportModalContentInner(
       <ModalBody scrollDirection={scrollDirections.BOTH}>
         {isFetching ? <LoadingIndicator /> : null}
 
+        {isDownloadMatches && !!items.length && !isFetching ? (
+          <DownloadMatchImportSummary
+            items={selectedItems}
+            importMode={importMode}
+          />
+        ) : null}
+
         {error ? <div>{errorMessage}</div> : null}
 
         {isPopulated && !!visibleItems.length && !isFetching ? (
@@ -1098,16 +1120,25 @@ function InteractiveImportModalContentInner(
             <TableBody>
               {visibleItems.map((item) => {
                 return (
-                  <InteractiveImportRow
-                    key={item.id}
-                    {...item}
-                    allowSeriesChange={allowSeriesChange}
-                    columns={columns}
-                    modalTitle={modalTitle}
-                    isReprocessing={reprocessingItems.has(item.id)}
-                    onReprocessItems={handleReprocessItems}
-                    onSelectedChange={handleSelectedChange}
-                  />
+                  <React.Fragment key={item.id}>
+                    <InteractiveImportRow
+                      {...item}
+                      allowSeriesChange={allowSeriesChange}
+                      columns={columns}
+                      modalTitle={modalTitle}
+                      isReprocessing={reprocessingItems.has(item.id)}
+                      isPreselected={item.downloadMatch?.isPreselected}
+                      onReprocessItems={handleReprocessItems}
+                      onSelectedChange={handleSelectedChange}
+                    />
+
+                    <DownloadMatchImportDetails
+                      item={item}
+                      columnCount={
+                        columns.filter((column) => column.isVisible).length + 1
+                      }
+                    />
+                  </React.Fragment>
                 );
               })}
             </TableBody>
@@ -1279,6 +1310,8 @@ function InteractiveImportModalContent(
 
   const {
     downloadIds,
+    isDownloadMatches,
+    episodeIds,
     seriesId,
     seasonNumber,
     folder,
@@ -1303,6 +1336,8 @@ function InteractiveImportModalContent(
         seasonNumber,
         folder,
         filterExistingFiles,
+        downloadMatches: isDownloadMatches,
+        episodeIds,
       },
       optionsStore
     );

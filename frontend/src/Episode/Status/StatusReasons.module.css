@@ -22,6 +22,14 @@
   border-left-color: var(--dangerColor);
 }
 
+.importable {
+  border-left-color: var(--successColor);
+}
+
+.action {
+  margin-top: 6px;
+}
+
 .prefix,
 .label,
 .date {

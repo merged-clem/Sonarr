@@ -39,15 +39,19 @@ namespace NzbDrone.Core.DownloadCleanup
         {
             item = null;
 
+            var downloadLocation = GetLocation(null, download.Path);
+            var matches = _locations.Where(l => IsOverlapping(l.Path, download.Path) || IsSamePlace(l, downloadLocation)).ToList();
+            var hasSeveral = matches.Select(m => (m.Item.ClientId, m.Item.DownloadId)).Distinct().Count() > 1;
+
             if (_problems.Any())
             {
+                // Another client could have it too, but what this one says about it is still true
+                item = hasSeveral ? null : matches.FirstOrDefault()?.Item;
+
                 return Reasons(CleanupReason.ClientUnavailable, string.Join(" ", _problems));
             }
 
-            var downloadLocation = GetLocation(null, download.Path);
-            var matches = _locations.Where(l => IsOverlapping(l.Path, download.Path) || IsSamePlace(l, downloadLocation)).ToList();
-
-            if (matches.Select(m => (m.Item.ClientId, m.Item.DownloadId)).Distinct().Count() > 1)
+            if (hasSeveral)
             {
                 return Reasons(CleanupReason.SeveralClientItems, Localize("DownloadCleanupSeveralClientItems", matches.First()));
             }

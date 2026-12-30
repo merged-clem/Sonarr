@@ -6,6 +6,7 @@ using NzbDrone.Core.MediaFiles.EpisodeImport.Manual;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Qualities;
 using Sonarr.Api.V5.CustomFormats;
+using Sonarr.Api.V5.DownloadMatching;
 using Sonarr.Api.V5.Episodes;
 using Sonarr.Api.V5.Series;
 using Sonarr.Http.REST;
@@ -33,6 +34,7 @@ public class ManualImportResource : RestResource
     public int IndexerFlags { get; set; }
     public ReleaseType ReleaseType { get; set; }
     public IEnumerable<ImportRejectionResource> Rejections { get; set; } = [];
+    public DownloadMatchImportResource? DownloadMatch { get; set; }
 }
 
 public static class ManualImportResourceMapper

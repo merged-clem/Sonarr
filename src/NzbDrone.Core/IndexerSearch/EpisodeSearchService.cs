@@ -9,6 +9,7 @@ using NzbDrone.Core.Datastore;
 using NzbDrone.Core.DecisionEngine;
 using NzbDrone.Core.Download;
 using NzbDrone.Core.Download.Pending;
+using NzbDrone.Core.DownloadMatching;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Queue;
 using NzbDrone.Core.Tv;
@@ -25,6 +26,7 @@ namespace NzbDrone.Core.IndexerSearch
         private readonly IEpisodeCutoffService _episodeCutoffService;
         private readonly IQueueService _queueService;
         private readonly IPendingReleaseService _pendingReleaseService;
+        private readonly IDownloadMatchService _downloadMatchService;
         private readonly Logger _logger;
 
         public EpisodeSearchService(ISearchForReleases releaseSearchService,
@@ -33,6 +35,7 @@ namespace NzbDrone.Core.IndexerSearch
                                     IEpisodeCutoffService episodeCutoffService,
                                     IQueueService queueService,
                                     IPendingReleaseService pendingReleaseService,
+                                    IDownloadMatchService downloadMatchService,
                                     Logger logger)
         {
             _releaseSearchService = releaseSearchService;
@@ -41,6 +44,7 @@ namespace NzbDrone.Core.IndexerSearch
             _episodeCutoffService = episodeCutoffService;
             _queueService = queueService;
             _pendingReleaseService = pendingReleaseService;
+            _downloadMatchService = downloadMatchService;
             _logger = logger;
         }
 
@@ -146,7 +150,7 @@ namespace NzbDrone.Core.IndexerSearch
                                      SortKey = "Id"
                                  };
 
-                message.Filter.Apply(pagingSpec, monitored, GetQueuedEpisodeIds());
+                message.Filter.Apply(pagingSpec, monitored, GetQueuedEpisodeIds(), _downloadMatchService.GetEpisodeIds(message.Filter.DownloadMatches));
 
                 if (message.SeriesIds?.Any() == true)
                 {
@@ -190,7 +194,7 @@ namespace NzbDrone.Core.IndexerSearch
                 pagingSpec.FilterExpressions.Add(v => v.SeriesId == seriesId);
             }
 
-            message.Filter.Apply(pagingSpec, monitored, GetQueuedEpisodeIds());
+            message.Filter.Apply(pagingSpec, monitored, GetQueuedEpisodeIds(), _downloadMatchService.GetEpisodeIds(message.Filter.DownloadMatches));
 
             if (message.SeriesIds?.Any() == true)
             {
