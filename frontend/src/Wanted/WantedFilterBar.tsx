@@ -10,6 +10,7 @@ import TextInput from 'Components/Form/TextInput';
 import Icon from 'Components/Icon';
 import Button from 'Components/Link/Button';
 import ShortcutHint from 'Components/ShortcutHint';
+import { DownloadMatchState } from 'DownloadMatch/useDownloadMatch';
 import {
   EpisodeDisplayStatus,
   getDisplayStatusLabel,
@@ -46,6 +47,11 @@ const SERIES_TYPES: { type: SeriesType; label: () => string }[] = [
   { type: 'standard', label: () => translate('Standard') },
   { type: 'daily', label: () => translate('Daily') },
   { type: 'anime', label: () => translate('Anime') },
+];
+
+const DOWNLOAD_MATCHES: { state: DownloadMatchState; label: () => string }[] = [
+  { state: 'ready', label: () => translate('DownloadMatchFilterReady') },
+  { state: 'possible', label: () => translate('DownloadMatchFilterPossible') },
 ];
 
 function toggleItem<T>(items: T[] = [], item: T) {
@@ -167,6 +173,7 @@ interface WantedFilterBarProps {
   customFilters: CustomFilter[];
   statuses: EpisodeDisplayStatus[];
   showResolutions?: boolean;
+  showDownloadMatches?: boolean;
   onChange: (change: WantedFilterChange) => void;
 }
 
@@ -178,6 +185,7 @@ function WantedFilterBar({
   customFilters,
   statuses,
   showResolutions = false,
+  showDownloadMatches = false,
   onChange,
 }: WantedFilterBarProps) {
   const {
@@ -268,6 +276,25 @@ function WantedFilterBar({
           />
         ))}
       </FilterGroup>
+
+      {showDownloadMatches ? (
+        <FilterGroup label={translate('DownloadMatchFilter')}>
+          {DOWNLOAD_MATCHES.map(({ state, label }) => (
+            <FilterChip
+              key={state}
+              label={label()}
+              isActive={!!quickFilters.downloadMatches?.includes(state)}
+              change={{
+                downloadMatches: toggleItem(
+                  quickFilters.downloadMatches,
+                  state
+                ),
+              }}
+              onPress={setQuickFilters}
+            />
+          ))}
+        </FilterGroup>
+      ) : null}
 
       <FilterGroup label={translate('Monitoring')}>
         {MONITORED_MODES.map(({ mode, label }) => (

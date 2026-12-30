@@ -1440,5 +1440,16 @@ namespace NzbDrone.Core.Test.Download.DownloadClientTests.QBittorrentTests
             result.SelectMany(d => d.Paths).Should().Equal("/downloads/a", "/downloads/b.mkv", "/downloads/c1.mkv", "/downloads/c2.mkv");
             Subject.Definition.Settings.As<QBittorrentSettings>().TvCategory.Should().Be("tv");
         }
+
+        [TestCase(true, "/incomplete")]
+        [TestCase(false, null)]
+        public void should_return_incomplete_folder_only_when_it_is_used(bool isEnabled, string expected)
+        {
+            Mocker.GetMock<IQBittorrentProxy>()
+                  .Setup(s => s.GetConfig(It.IsAny<QBittorrentSettings>()))
+                  .Returns(new QBittorrentPreferences { TempPathEnabled = isEnabled, TempPath = "/incomplete" });
+
+            Subject.GetIncompleteFolder().Should().Be(expected);
+        }
     }
 }

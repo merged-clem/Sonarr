@@ -5,6 +5,7 @@ using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.Datastore;
 using NzbDrone.Core.DecisionEngine.Specifications;
 using NzbDrone.Core.Download.Pending;
+using NzbDrone.Core.DownloadMatching;
 using NzbDrone.Core.Queue;
 using NzbDrone.Core.Tv;
 using NzbDrone.SignalR;
@@ -20,6 +21,7 @@ public class CutoffController : EpisodeControllerWithSignalR
     private readonly IEpisodeCutoffService _episodeCutoffService;
     private readonly IQueueService _queueService;
     private readonly IPendingReleaseService _pendingReleaseService;
+    private readonly IDownloadMatchService _downloadMatchService;
 
     public CutoffController(IEpisodeCutoffService episodeCutoffService,
                         IEpisodeService episodeService,
@@ -28,12 +30,14 @@ public class CutoffController : EpisodeControllerWithSignalR
                         ICustomFormatCalculationService formatCalculator,
                         IQueueService queueService,
                         IPendingReleaseService pendingReleaseService,
+                        IDownloadMatchService downloadMatchService,
                         IBroadcastSignalRMessage signalRBroadcaster)
         : base(episodeService, seriesService, upgradableSpecification, formatCalculator, signalRBroadcaster)
     {
         _episodeCutoffService = episodeCutoffService;
         _queueService = queueService;
         _pendingReleaseService = pendingReleaseService;
+        _downloadMatchService = downloadMatchService;
     }
 
     [HttpGet]
@@ -73,7 +77,7 @@ public class CutoffController : EpisodeControllerWithSignalR
 
         var statusQuery = new EpisodeStatusQuery(queue, filter.Statuses);
 
-        filter.Apply(pagingSpec, monitored, queuedEpisodeIds);
+        filter.Apply(pagingSpec, monitored, queuedEpisodeIds, _downloadMatchService.GetEpisodeIds(filter.DownloadMatches));
 
         if (seriesIds?.Any() == true)
         {

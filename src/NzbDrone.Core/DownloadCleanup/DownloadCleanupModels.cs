@@ -67,6 +67,9 @@ namespace NzbDrone.Core.DownloadCleanup
         public string LibraryPath { get; set; }
         public FileIdentity Identity { get; set; }
 
+        // Library files that could be a copy, only filled in when the scan didn't compare the contents
+        public List<string> SameSizeLibraryPaths { get; set; } = new();
+
         public bool IsVerified => Status is CleanupFileStatus.Linked or CleanupFileStatus.Copy;
     }
 
@@ -111,6 +114,9 @@ namespace NzbDrone.Core.DownloadCleanup
         public bool IsComplete { get; set; }
         public List<string> Problems { get; set; } = new();
         public List<CleanupDownload> Downloads { get; set; } = new();
+
+        // What the download clients said when the scan was made
+        public CleanupClientSnapshot Client { get; set; } = new();
     }
 
     public class CleanupProgress

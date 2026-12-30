@@ -1,4 +1,5 @@
 import ModelBase from 'App/ModelBase';
+import { DownloadMatchImport } from 'DownloadMatch/useDownloadMatch';
 import Episode from 'Episode/Episode';
 import ReleaseType from 'InteractiveImport/ReleaseType';
 import Language from 'Language/Language';
@@ -40,6 +41,7 @@ interface InteractiveImport extends ModelBase {
   rejections: Rejection[];
   episodeFileId?: number;
   downloadId?: string;
+  downloadMatch?: DownloadMatchImport;
 }
 
 export default InteractiveImport;

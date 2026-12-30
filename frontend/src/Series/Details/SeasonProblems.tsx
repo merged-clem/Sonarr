@@ -41,6 +41,7 @@ function useSeasonProblems(episodes: Episode[]) {
       string,
       { reason: StatusReasonItem; episodes: Episode[] }
     >();
+    const withImport = new Set<number>();
     let missingCount = 0;
 
     episodes.forEach((episode) => {
@@ -51,8 +52,12 @@ function useSeasonProblems(episodes: Episode[]) {
       }
 
       reasons
-        .filter((reason) => reason.isProblem)
+        .filter((reason) => reason.isProblem || reason.isDownloadKnown)
         .forEach((reason) => {
+          if (reason.importEpisodeId) {
+            withImport.add(episode.id);
+          }
+
           const problem = problems.get(reason.key);
 
           if (problem) {
@@ -63,15 +68,21 @@ function useSeasonProblems(episodes: Episode[]) {
         });
     });
 
-    const reasons = Array.from(problems.values())
+    const all = Array.from(problems.values())
       .sort((a, b) => a.episodes[0].episodeNumber - b.episodes[0].episodeNumber)
       .map(({ reason, episodes }) => ({
         ...reason,
         prefix: getEpisodeRange(episodes),
+        // What is known about the download says more than that it was never imported
+        isReplaced:
+          reason.key.startsWith('history-') &&
+          (!reason.messages.length || withImport.has(episodes[0].id)),
       }));
+    const reasons = all.filter((reason) => !reason.isReplaced);
 
     return {
       missingCount,
+      problemCount: all.filter((reason) => reason.isProblem).length,
       reasons,
       // The episode rows refer to the season for these
       packReasons: reasons.filter((reason) => (reason.episodeCount ?? 0) > 1),
@@ -84,7 +95,7 @@ interface SeasonProblemsProps {
 }
 
 export function SeasonProblemLabels({ episodes }: SeasonProblemsProps) {
-  const { missingCount, reasons } = useSeasonProblems(episodes);
+  const { missingCount, problemCount } = useSeasonProblems(episodes);
 
   return (
     <>
@@ -94,11 +105,11 @@ export function SeasonProblemLabels({ episodes }: SeasonProblemsProps) {
         </Label>
       ) : null}
 
-      {reasons.length ? (
+      {problemCount ? (
         <Label className={styles.label} kind="danger" size="large">
-          {reasons.length === 1
+          {problemCount === 1
             ? translate('OneProblem')
-            : translate('CountProblems', { count: reasons.length })}
+            : translate('CountProblems', { count: problemCount })}
         </Label>
       ) : null}
     </>

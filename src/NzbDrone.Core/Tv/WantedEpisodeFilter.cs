@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Datastore;
+using NzbDrone.Core.DownloadMatching;
 using NzbDrone.Core.Parser;
 
 namespace NzbDrone.Core.Tv
@@ -20,6 +21,9 @@ namespace NzbDrone.Core.Tv
         // Applied by the repository, the status comes from more than the episode. See EpisodeStatusQuery.
         public List<EpisodeDisplayStatus> Statuses { get; set; } = [];
 
+        // What the last check of the downloads folder found, see IDownloadMatchService.GetEpisodeIds
+        public List<DownloadMatchState> DownloadMatches { get; set; } = [];
+
         // Inclusive
         public DateTime? AiredAfter { get; set; }
 
@@ -32,7 +36,7 @@ namespace NzbDrone.Core.Tv
             return SeasonNumbers?.Contains(0) == true;
         }
 
-        public void Apply(PagingSpec<Episode> pagingSpec, bool monitored, List<int> queuedEpisodeIds)
+        public void Apply(PagingSpec<Episode> pagingSpec, bool monitored, List<int> queuedEpisodeIds, List<int> matchedEpisodeIds = null)
         {
             var filters = pagingSpec.FilterExpressions;
 
@@ -55,6 +59,13 @@ namespace NzbDrone.Core.Tv
                 var inQueue = InQueue.Value;
 
                 filters.Add(e => queuedIds.Contains(e.Id) == inQueue);
+            }
+
+            if (DownloadMatches?.Any() == true)
+            {
+                var matchedIds = (matchedEpisodeIds ?? []).Append(0).ToList();
+
+                filters.Add(e => matchedIds.Contains(e.Id));
             }
 
             if (Searched == true)

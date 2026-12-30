@@ -16,6 +16,12 @@ namespace NzbDrone.Core.Download.Clients.QBittorrent
         [JsonProperty(PropertyName = "save_path")]
         public string SavePath { get; set; } // Default save path for torrents, separated by slashes
 
+        [JsonProperty(PropertyName = "temp_path_enabled")]
+        public bool TempPathEnabled { get; set; } // True if torrents are kept in another folder until they're finished
+
+        [JsonProperty(PropertyName = "temp_path")]
+        public string TempPath { get; set; } // Folder for torrents that aren't finished
+
         [JsonProperty(PropertyName = "max_ratio_enabled")]
         public bool MaxRatioEnabled { get; set; } // True if share ratio limit is enabled
 

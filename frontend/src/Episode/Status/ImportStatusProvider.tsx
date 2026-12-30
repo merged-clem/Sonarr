@@ -13,6 +13,14 @@ import QueueDetailsProvider, {
 import { queryClient } from 'App/queryClient';
 import CommandNames from 'Commands/CommandNames';
 import { useCommands } from 'Commands/useCommands';
+import { DownloadCheck } from 'DownloadMatch/getDownloadMatchReason';
+import {
+  EpisodeDownloadMatch,
+  useDownloadMatchStatus,
+  useDownloadsFolder,
+  useEpisodeDownloadMatches,
+  useRefreshDownloadMatches,
+} from 'DownloadMatch/useDownloadMatch';
 import Episode from 'Episode/Episode';
 import useApiQuery from 'Helpers/Hooks/useApiQuery';
 import usePrevious from 'Helpers/Hooks/usePrevious';
@@ -50,6 +58,10 @@ interface ImportStatusContextValue {
   history?: ReadonlyMap<number, EpisodeLastHistory>;
   files?: SeriesFilesStatus;
   isFilesError: boolean;
+  // Episodes that aren't in here weren't looked for
+  downloadMatches?: ReadonlyMap<number, EpisodeDownloadMatch>;
+  // Undefined until loaded
+  downloadCheck?: DownloadCheck;
 }
 
 type ImportStatusProviderProps =
@@ -68,6 +80,42 @@ const SEARCH_COMMANDS: string[] = [
 const ImportStatusContext = createContext<ImportStatusContextValue>({
   isFilesError: false,
 });
+
+function useDownloadCheck(
+  queryParams: { seriesId: number } | { episodeIds: number[] },
+  isEnabled: boolean
+) {
+  useRefreshDownloadMatches();
+
+  const { data: status } = useDownloadMatchStatus();
+  const scan = status?.scan;
+  const { data: folder } = useDownloadsFolder(
+    isEnabled && !!status && !scan && !status.isScanning
+  );
+  const { data: matches } = useEpisodeDownloadMatches(
+    queryParams,
+    isEnabled && !!scan
+  );
+
+  return useMemo(() => {
+    const downloadMatches =
+      scan && matches
+        ? new Map(matches.map((match) => [match.episodeId, match]))
+        : undefined;
+    const isKnown = scan ? !!matches : !!folder;
+
+    return {
+      downloadMatches,
+      downloadCheck: isKnown
+        ? {
+            checkedAt: scan?.scannedAt,
+            isPartial: !!scan?.problems.length,
+            isUnavailable: !scan && !!(folder?.problem ?? status?.failure),
+          }
+        : undefined,
+    };
+  }, [scan, matches, folder, status?.failure]);
+}
 
 export function refreshImportStatus() {
   [HISTORY_PATH, FILES_PATH].forEach((path) => {
@@ -102,6 +150,11 @@ function ImportStatusProvider({
     }
   );
 
+  const { downloadMatches, downloadCheck } = useDownloadCheck(
+    seriesId === undefined ? { episodeIds } : { seriesId },
+    seriesId !== undefined || !!episodeIds?.length
+  );
+
   // A download leaving the queue is when its outcome ends up in history
   const queueKey = queue
     .map(({ id, trackedDownloadState }) => `${id}-${trackedDownloadState}`)
@@ -132,8 +185,10 @@ function ImportStatusProvider({
       history: history && new Map(history.map((h) => [h.episodeId, h])),
       files,
       isFilesError,
+      downloadMatches,
+      downloadCheck,
     }),
-    [history, files, isFilesError]
+    [history, files, isFilesError, downloadMatches, downloadCheck]
   );
 
   return (
@@ -163,7 +218,7 @@ export function useImportStatus() {
 }
 
 export function useGetEpisodeStatus() {
-  const { history, files } = useImportStatus();
+  const { history, files, downloadMatches, downloadCheck } = useImportStatus();
   const queue = useQueueDetails();
   const isQueueLoaded = useIsQueueDetailsLoaded();
 
@@ -181,7 +236,9 @@ export function useGetEpisodeStatus() {
           ) ?? [],
         history: history?.get(episode.id),
         isHistoryKnown: !!history && isQueueLoaded,
+        downloadMatch: downloadMatches?.get(episode.id),
+        downloadCheck,
       }),
-    [history, files, queue, isQueueLoaded]
+    [history, files, queue, isQueueLoaded, downloadMatches, downloadCheck]
   );
 }

@@ -19,6 +19,8 @@ import Table from 'Components/Table/Table';
 import TableBody from 'Components/Table/TableBody';
 import TableOptionsModal from 'Components/Table/TableOptions/TableOptionsModal';
 import TablePager from 'Components/Table/TablePager';
+import DownloadMatchPanel from 'DownloadMatch/DownloadMatchPanel';
+import { DownloadMatchState } from 'DownloadMatch/useDownloadMatch';
 import Episode from 'Episode/Episode';
 import {
   isOnlyInQueue,
@@ -185,6 +187,15 @@ function MissingContent() {
     setMissingFilter({ selectedFilterKey: filterKey, quickFilters: null });
   }, []);
 
+  // The result is for every episode without a file, so other filters would hide some of it
+  const handleDownloadMatchFilterPress = useCallback(
+    (downloadMatches: DownloadMatchState[]) => {
+      setMissingFilter({ quickFilters: null });
+      setMissingFilter({ quickFilters: { downloadMatches, monitored: 'all' } });
+    },
+    []
+  );
+
   const handleSortPress = useCallback(
     (sortKey: string, sortDirection?: SortDirection) => {
       setMissingSort({
@@ -318,6 +329,8 @@ function MissingContent() {
             title={translate('Missing')}
           />
 
+          <DownloadMatchPanel onFilterPress={handleDownloadMatchFilterPress} />
+
           <WantedFilterBar
             selectedFilterKey={selectedFilterKey}
             quickFilters={quickFilters}
@@ -325,6 +338,7 @@ function MissingContent() {
             filters={filters}
             customFilters={customFilters}
             statuses={MISSING_STATUSES}
+            showDownloadMatches={true}
             onChange={setMissingFilter}
           />
 

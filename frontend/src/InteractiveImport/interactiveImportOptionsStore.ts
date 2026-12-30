@@ -84,14 +84,15 @@ export const COLUMNS = [
 
 function createInteractiveImportOptionsStore(
   name: string,
-  sortDirection: SortDirection
+  sortDirection: SortDirection,
+  importMode: ImportMode = 'chooseImportMode'
 ) {
   return createOptionsStore<InteractiveImportOptions>(name, () => {
     return {
       selectedFilterKey: 'all',
       sortKey: 'relativePath',
       sortDirection,
-      importMode: 'chooseImportMode',
+      importMode,
       columns: COLUMNS,
     };
   });
@@ -105,6 +106,14 @@ export const interactiveImportOptionsStore =
   createInteractiveImportOptionsStore(
     'interactive_import_options',
     'ascending'
+  );
+
+// Copying or hardlinking doesn't break a torrent that is still being seeded
+export const downloadMatchImportOptionsStore =
+  createInteractiveImportOptionsStore(
+    'download_match_import_options',
+    'ascending',
+    'copy'
   );
 
 export const manageEpisodesOptionsStore = createInteractiveImportOptionsStore(

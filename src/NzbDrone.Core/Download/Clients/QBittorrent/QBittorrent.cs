@@ -437,6 +437,15 @@ namespace NzbDrone.Core.Download.Clients.QBittorrent
                         .ToList();
         }
 
+        public string GetIncompleteFolder()
+        {
+            var config = Proxy.GetConfig(Settings);
+
+            return config.TempPathEnabled && config.TempPath.IsNotNullOrWhiteSpace()
+                ? _remotePathMappingService.RemapRemoteToLocal(Settings.Host, new OsPath(config.TempPath)).FullPath
+                : null;
+        }
+
         private List<string> GetTorrentPaths(QBittorrentTorrent torrent)
         {
             foreach (var path in new[] { torrent.RootPath, torrent.ContentPath })

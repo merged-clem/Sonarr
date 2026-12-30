@@ -11,8 +11,9 @@ namespace NzbDrone.Core.DownloadCleanup
 {
     public interface ICleanupScanner
     {
-        CleanupScan Scan(CleanupFolders folders, Action<CleanupProgress> onProgress);
+        CleanupScan Scan(CleanupFolders folders, Action<CleanupProgress> onProgress, bool compareContents = true);
         List<CleanupFile> GetFiles(string path);
+        string FindCopy(CleanupFile file);
     }
 
     // Read only: never moves, changes or deletes anything
@@ -34,7 +35,9 @@ namespace NzbDrone.Core.DownloadCleanup
             _logger = logger;
         }
 
-        public CleanupScan Scan(CleanupFolders folders, Action<CleanupProgress> onProgress)
+        // Comparing contents reads whole files. Without it a file that could be a copy is not in the library,
+        // with the files to compare it to, see FindCopy.
+        public CleanupScan Scan(CleanupFolders folders, Action<CleanupProgress> onProgress, bool compareContents = true)
         {
             var scan = new CleanupScan
             {
@@ -52,6 +55,8 @@ namespace NzbDrone.Core.DownloadCleanup
             }
 
             var snapshot = _clientService.GetSnapshot();
+            scan.Client = snapshot;
+
             var matcher = new CleanupClientMatcher(snapshot, _fileIdentityProvider, _localizationService);
             var clientPaths = matcher.Paths.Concat(snapshot.OutputFolders.Select(f => _fileIdentityProvider.GetRealPath(f).TrimEnd('/') + "/.")).ToList();
 
@@ -66,7 +71,7 @@ namespace NzbDrone.Core.DownloadCleanup
                 foreach (var file in download.Files)
                 {
                     onProgress(new CleanupProgress { Path = file.Path, Checked = number++, Total = total });
-                    Classify(file, library, scan);
+                    Classify(file, library, scan, compareContents);
                 }
 
                 Evaluate(download, matcher);
@@ -220,7 +225,31 @@ namespace NzbDrone.Core.DownloadCleanup
             }
         }
 
-        private void Classify(CleanupFile file, LibraryIndex library, CleanupScan scan)
+        // The library file with the same contents, or null. Only for files from a scan that didn't compare contents.
+        public string FindCopy(CleanupFile file)
+        {
+            foreach (var candidate in file.SameSizeLibraryPaths)
+            {
+                try
+                {
+                    using var downloadStream = FileContentComparer.Open(file.Path);
+                    using var libraryStream = FileContentComparer.Open(candidate);
+
+                    if (FileContentComparer.AreIdentical(downloadStream, libraryStream))
+                    {
+                        return candidate;
+                    }
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    _logger.Warn(ex, "Unable to compare {0} with {1}", file.Path, candidate);
+                }
+            }
+
+            return null;
+        }
+
+        private void Classify(CleanupFile file, LibraryIndex library, CleanupScan scan, bool compareContents)
         {
             if (file.Status == CleanupFileStatus.Unreadable)
             {
@@ -270,6 +299,12 @@ namespace NzbDrone.Core.DownloadCleanup
 
             if (file.Size == 0)
             {
+                return;
+            }
+
+            if (!compareContents)
+            {
+                file.SameSizeLibraryPaths = library.FindBySize(file.Size).ToList();
                 return;
             }
 

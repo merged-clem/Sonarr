@@ -36,6 +36,14 @@ namespace NzbDrone.Core.DownloadCleanup
                    relativePath.Split('/').Any(p => p.StartsWith("_UNPACK_", StringComparison.OrdinalIgnoreCase));
         }
 
+        // The name a file gets once it's finished, "Show.S01E01.mkv.!qB" becomes "Show.S01E01.mkv"
+        public static string GetFinishedPath(string path)
+        {
+            var suffix = IncompleteSuffixes.FirstOrDefault(s => path.EndsWith(s, StringComparison.OrdinalIgnoreCase));
+
+            return suffix == null ? path : path.Substring(0, path.Length - suffix.Length);
+        }
+
         public static bool IsArchive(string path)
         {
             return FileExtensions.ArchiveExtensions.Contains(Path.GetExtension(path)) || ArchiveRegex.IsMatch(path);
@@ -54,13 +62,16 @@ namespace NzbDrone.Core.DownloadCleanup
                     relativePath.Split('/').Contains("@eaDir"));
         }
 
+        public static bool IsNamedSample(string relativePath)
+        {
+            return SampleRegex.IsMatch(Path.GetFileNameWithoutExtension(relativePath)) ||
+                   relativePath.Split('/').SkipLast(1).Any(p => p.ToLowerInvariant() is "sample" or "samples");
+        }
+
         // The size is compared too, so an episode with "sample" in its title isn't mistaken for a sample
         public static bool IsSample(string relativePath, long size, long largestVerifiedVideo)
         {
-            var isNamedSample = SampleRegex.IsMatch(Path.GetFileNameWithoutExtension(relativePath)) ||
-                                relativePath.Split('/').SkipLast(1).Any(p => p.ToLowerInvariant() is "sample" or "samples");
-
-            return isNamedSample && size <= MaximumSampleSize && size <= largestVerifiedVideo / 5;
+            return IsNamedSample(relativePath) && size <= MaximumSampleSize && size <= largestVerifiedVideo / 5;
         }
     }
 }

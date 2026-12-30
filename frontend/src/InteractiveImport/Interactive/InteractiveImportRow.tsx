@@ -72,6 +72,8 @@ interface InteractiveImportRowProps {
   columns: Column[];
   episodeFileId?: number;
   isReprocessing?: boolean;
+  // Every complete row is selected when not set
+  isPreselected?: boolean;
   modalTitle: string;
   onReprocessItems: (ids: number[]) => void;
   onSelectedChange(result: SelectedChangeProps): void;
@@ -95,6 +97,7 @@ function InteractiveImportRow(props: InteractiveImportRowProps) {
     indexerFlags,
     rejections,
     isReprocessing,
+    isPreselected = true,
     modalTitle,
     episodeFileId,
     columns,
@@ -122,6 +125,7 @@ function InteractiveImportRow(props: InteractiveImportRowProps) {
   useEffect(
     () => {
       if (
+        isPreselected &&
         allowSeriesChange &&
         series &&
         seasonNumber != null &&

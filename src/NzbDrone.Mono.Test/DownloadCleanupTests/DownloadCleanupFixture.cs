@@ -580,6 +580,36 @@ namespace NzbDrone.Mono.Test.DownloadCleanupTests
         }
 
         [Test]
+        public void should_leave_comparing_contents_to_the_caller_when_asked()
+        {
+            var copy = GivenCopy();
+            var linked = GivenLinked();
+            var different = Write(Path.Combine(_downloads, "Show.S01E03", "Show.S01E03.mkv"), "episode 222");
+            var scanner = Mocker.Resolve<CleanupScanner>();
+
+            var files = scanner.Scan(new CleanupFolders(_downloads, new List<string> { _tv }, null), _ => { }, false).Downloads.SelectMany(d => d.Files).ToList();
+
+            files.Single(f => f.Path == linked).Status.Should().Be(CleanupFileStatus.Linked);
+            files.Single(f => f.Path == copy).Status.Should().Be(CleanupFileStatus.NotInLibrary);
+            scanner.FindCopy(files.Single(f => f.Path == copy)).Should().Be(Path.Combine(_tv, "Show", "Show.S01E02.mkv"));
+            files.Single(f => f.Path == different).SameSizeLibraryPaths.Should().NotBeEmpty();
+            scanner.FindCopy(files.Single(f => f.Path == different)).Should().BeNull();
+        }
+
+        [Test]
+        public void should_say_which_client_item_it_is_when_another_client_has_a_problem()
+        {
+            var path = GivenLinked();
+            var item = GivenClientItem(path, path);
+            _snapshot.Problems.Add("Other client is disabled");
+
+            var scan = Scan();
+
+            AssertNotRemovable(scan, CleanupStatus.Linked, CleanupReason.ClientUnavailable);
+            scan.Downloads.Single().ClientItem.Should().Be(item);
+        }
+
+        [Test]
         public void should_list_downloads_in_category_folder_separately()
         {
             var first = Write(Path.Combine(_downloads, "tv", "Show.S01E01", "a.mkv"), "episode one");

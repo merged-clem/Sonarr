@@ -15,6 +15,9 @@ namespace NzbDrone.Core.DownloadCleanup
         public List<string> Problems { get; set; } = new();
         public List<CleanupClientItem> Items { get; set; } = new();
         public List<string> OutputFolders { get; set; } = new();
+
+        // Where clients keep downloads until they're finished
+        public List<string> IncompleteFolders { get; set; } = new();
     }
 
     public interface ICleanupClientService
@@ -90,6 +93,7 @@ namespace NzbDrone.Core.DownloadCleanup
             if (client is not IListAllDownloads listing)
             {
                 snapshot.Problems.Add(Localize("DownloadCleanupClientUnsupported", name));
+                AddOutputFolders(snapshot, client);
                 return;
             }
 
@@ -110,11 +114,30 @@ namespace NzbDrone.Core.DownloadCleanup
                 }));
 
                 snapshot.OutputFolders.AddRange(client.GetStatus().OutputRootFolders.Select(f => f.FullPath));
+
+                var incompleteFolder = listing.GetIncompleteFolder();
+
+                if (incompleteFolder.IsNotNullOrWhiteSpace())
+                {
+                    snapshot.IncompleteFolders.Add(incompleteFolder);
+                }
             }
             catch (Exception ex)
             {
                 _logger.Warn(ex, "Unable to list the downloads in {0}", name);
                 snapshot.Problems.Add(Localize("DownloadCleanupClientUnreachable", name));
+            }
+        }
+
+        private void AddOutputFolders(CleanupClientSnapshot snapshot, IDownloadClient client)
+        {
+            try
+            {
+                snapshot.OutputFolders.AddRange(client.GetStatus().OutputRootFolders.Select(f => f.FullPath));
+            }
+            catch (Exception ex)
+            {
+                _logger.Debug(ex, "Unable to get the output folder of {0}", client.Definition.Name);
             }
         }
 

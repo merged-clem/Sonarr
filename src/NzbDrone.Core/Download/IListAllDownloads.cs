@@ -8,6 +8,9 @@ namespace NzbDrone.Core.Download
     {
         List<ListedDownload> GetAllDownloads();
         List<string> GetDownloadFilePaths(string downloadId);
+
+        // Local path of the folder downloads are in until they're finished, null when there is none
+        string GetIncompleteFolder();
     }
 
     public class ListedDownload

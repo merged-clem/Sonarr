@@ -1,3 +1,7 @@
+import getDownloadMatchReason, {
+  DownloadCheck,
+} from 'DownloadMatch/getDownloadMatchReason';
+import { EpisodeDownloadMatch } from 'DownloadMatch/useDownloadMatch';
 import Episode from 'Episode/Episode';
 import Queue, { StatusMessage } from 'typings/Queue';
 import isBefore from 'Utilities/Date/isBefore';
@@ -25,6 +29,12 @@ export interface StatusReason {
   isProblem: boolean;
   // Set when the reason applies to a release with several episodes
   episodeCount?: number;
+  // It's known where the download is or what state it's in
+  isDownloadKnown?: boolean;
+  // A file for the episode is waiting to be imported
+  isImportable?: boolean;
+  // Set when files for this episode can be reviewed
+  importEpisodeId?: number;
 }
 
 export interface EpisodeStatusInfo {
@@ -41,6 +51,8 @@ interface EpisodeStatusSources {
   files: UnimportedFile[];
   history?: EpisodeLastHistory;
   isHistoryKnown: boolean;
+  downloadMatch?: EpisodeDownloadMatch;
+  downloadCheck?: DownloadCheck;
 }
 
 const toMessages = (...messages: string[]): StatusMessage[] => [
@@ -218,9 +230,22 @@ function getMissingLabel(
  */
 function getStatusFromSources(
   episode: Episode,
-  { queueItems, files, history, isHistoryKnown }: EpisodeStatusSources
+  {
+    queueItems,
+    files,
+    history,
+    isHistoryKnown,
+    downloadMatch,
+    downloadCheck,
+  }: EpisodeStatusSources
 ): EpisodeStatusInfo {
   const fileReasons = files.map(getFileReason);
+  const downloadReason = getDownloadMatchReason(
+    episode.id,
+    downloadMatch,
+    downloadCheck,
+    isHistoryKnown && history?.eventType === 'grabbed'
+  );
 
   if (queueItems.length) {
     const item =
@@ -237,6 +262,8 @@ function getStatusFromSources(
           .map(getQueueReason)
           .filter((reason): reason is StatusReason => !!reason),
         ...fileReasons,
+        // The queue already says whether it's still downloading
+        ...(downloadReason?.importEpisodeId ? [downloadReason] : []),
       ],
     };
   }
@@ -263,12 +290,27 @@ function getStatusFromSources(
 
   const historyReason =
     isHistoryKnown && history ? getHistoryReason(history) : undefined;
+
+  // Its message says it's unknown what happened to the release, which isn't true once it was found
+  if (
+    historyReason &&
+    history?.eventType === 'grabbed' &&
+    downloadReason?.isDownloadKnown
+  ) {
+    historyReason.messages = [];
+  }
+
   const status = getMissingLabel(
     episode,
     fileReasons,
     isHistoryKnown ? history?.displayStatus : undefined
   );
   const reasons = [...fileReasons];
+
+  // Something that can be done about it comes before what went wrong
+  if (downloadReason?.importEpisodeId) {
+    reasons.unshift(downloadReason);
+  }
 
   if (historyReason) {
     reasons.push(historyReason);
@@ -280,6 +322,10 @@ function getStatusFromSources(
     !reasons.some((reason) => reason.isProblem)
   ) {
     reasons.push(getSearchReason(episode, !!history));
+  }
+
+  if (downloadReason && !downloadReason.importEpisodeId) {
+    reasons.push(downloadReason);
   }
 
   return { ...status, reasons };
