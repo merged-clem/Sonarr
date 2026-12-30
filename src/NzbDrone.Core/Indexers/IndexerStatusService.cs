@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using NLog;
 using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Core.Messaging.Events;
@@ -8,6 +10,8 @@ namespace NzbDrone.Core.Indexers
 {
     public interface IIndexerStatusService : IProviderStatusServiceBase<IndexerStatus>
     {
+        List<IndexerStatus> GetAll();
+
         ReleaseInfo GetLastRssSyncReleaseInfo(int indexerId);
 
         void UpdateRssSyncStatus(int indexerId, ReleaseInfo releaseInfo);
@@ -18,6 +22,11 @@ namespace NzbDrone.Core.Indexers
         public IndexerStatusService(IIndexerStatusRepository providerStatusRepository, IEventAggregator eventAggregator, IRuntimeInfo runtimeInfo, Logger logger)
             : base(providerStatusRepository, eventAggregator, runtimeInfo, logger)
         {
+        }
+
+        public List<IndexerStatus> GetAll()
+        {
+            return _providerStatusRepository.All().ToList();
         }
 
         public ReleaseInfo GetLastRssSyncReleaseInfo(int indexerId)

@@ -10,6 +10,7 @@ public class IndexerBulkResource : ProviderBulkResource<IndexerBulkResource>
     public bool? EnableInteractiveSearch { get; set; }
     public int? Priority { get; set; }
     public int? SeasonSearchMaximumSingleEpisodeAge { get; set; }
+    public List<FailDownloads>? FailDownloads { get; set; }
 }
 
 public class IndexerBulkResourceMapper : ProviderBulkResourceMapper<IndexerBulkResource, IndexerDefinition>
@@ -23,6 +24,12 @@ public class IndexerBulkResourceMapper : ProviderBulkResourceMapper<IndexerBulkR
             existing.EnableInteractiveSearch = resource.EnableInteractiveSearch ?? existing.EnableInteractiveSearch;
             existing.Priority = resource.Priority ?? existing.Priority;
             existing.SeasonSearchMaximumSingleEpisodeAge = resource.SeasonSearchMaximumSingleEpisodeAge ?? existing.SeasonSearchMaximumSingleEpisodeAge;
+
+            // An empty list turns Fail Downloads off, no list leaves it unchanged
+            if (resource.FailDownloads != null && existing.Settings is IIndexerSettings settings)
+            {
+                settings.FailDownloads = resource.FailDownloads.Where(f => Enum.IsDefined(f)).Distinct().Select(f => (int)f).ToList();
+            }
         });
 
         return existingDefinitions;

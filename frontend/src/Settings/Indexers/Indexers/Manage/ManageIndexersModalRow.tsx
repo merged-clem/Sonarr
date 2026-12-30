@@ -9,9 +9,13 @@ import Column from 'Components/Table/Column';
 import TableRow from 'Components/Table/TableRow';
 import DownloadProtocol from 'DownloadClient/DownloadProtocol';
 import { kinds } from 'Helpers/Props';
+import { getFailDownloads } from 'Settings/Indexers/failDownloads';
 import { IndexerModel } from 'Settings/Indexers/useIndexers';
 import { SelectStateInputProps } from 'typings/props';
 import translate from 'Utilities/String/translate';
+import IndexerTestResult from '../../Testing/IndexerTestResult';
+import { IndexerTestOutcome } from '../../Testing/indexerTestStore';
+import FailDownloadsLabels from '../FailDownloadsLabels';
 import styles from './ManageIndexersModalRow.module.css';
 
 interface ManageIndexersModalRowProps {
@@ -26,6 +30,8 @@ interface ManageIndexersModalRowProps {
   implementation: string;
   tags: number[];
   columns: Column[];
+  indexer: IndexerModel;
+  lastResult?: IndexerTestOutcome;
 }
 
 function ManageIndexersModalRow(props: ManageIndexersModalRowProps) {
@@ -40,6 +46,8 @@ function ManageIndexersModalRow(props: ManageIndexersModalRowProps) {
     seasonSearchMaximumSingleEpisodeAge,
     implementation,
     tags,
+    indexer,
+    lastResult,
   } = props;
 
   const { toggleSelected, useIsSelected } = useSelect<IndexerModel>();
@@ -109,6 +117,18 @@ function ManageIndexersModalRow(props: ManageIndexersModalRowProps) {
 
       <TableRowCell className={styles.tags}>
         <SeriesTagList tags={tags} />
+      </TableRowCell>
+
+      <TableRowCell>
+        <IndexerTestResult
+          indexerId={id}
+          result={lastResult}
+          isCompact={true}
+        />
+      </TableRowCell>
+
+      <TableRowCell>
+        <FailDownloadsLabels values={getFailDownloads(indexer)} />
       </TableRowCell>
     </TableRow>
   );
