@@ -1,0 +1,62 @@
+.cell {
+  composes: cell from 'Components/Table/Cells/TableRowCell.module.css';
+
+  vertical-align: top;
+  white-space: normal;
+}
+
+.select {
+  composes: selectCell from 'Components/Table/Cells/TableSelectCell.module.css';
+
+  vertical-align: top;
+}
+
+.name,
+.match {
+  composes: cell;
+
+  min-width: 220px;
+  overflow-wrap: anywhere;
+}
+
+.title {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+
+  & > button {
+    flex: none;
+  }
+}
+
+.reason {
+  margin-top: 4px;
+  padding-left: 32px;
+  color: var(--alertWarningColor);
+  font-size: 12px;
+}
+
+.status {
+  composes: cell;
+
+  min-width: 150px;
+}
+
+.description {
+  margin-top: 4px;
+  color: var(--inkMuted);
+  font-size: 12px;
+}
+
+.number {
+  composes: cell;
+
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.actions {
+  composes: cell;
+
+  text-align: right;
+}

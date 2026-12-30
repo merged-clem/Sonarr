@@ -128,6 +128,11 @@ const GROUPS: SidebarGroup[] = [
         title: () => translate('Blocklist'),
         to: '/activity/blocklist',
       },
+      {
+        iconName: icons.DRIVE,
+        title: () => translate('DownloadCleanup'),
+        to: '/activity/cleanup',
+      },
     ],
   },
   {

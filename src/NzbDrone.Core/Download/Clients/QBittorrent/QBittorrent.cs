@@ -8,6 +8,7 @@ using NzbDrone.Common.Cache;
 using NzbDrone.Common.Disk;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Http;
+using NzbDrone.Common.Serializer;
 using NzbDrone.Core.Blocklisting;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Exceptions;
@@ -20,7 +21,7 @@ using NzbDrone.Core.Validation;
 
 namespace NzbDrone.Core.Download.Clients.QBittorrent
 {
-    public class QBittorrent : TorrentClientBase<QBittorrentSettings>
+    public class QBittorrent : TorrentClientBase<QBittorrentSettings>, IListAllDownloads
     {
         private readonly IQBittorrentProxySelector _proxySelector;
         private readonly ICached<SeedingTimeCacheEntry> _seedingTimeCache;
@@ -399,6 +400,62 @@ namespace NzbDrone.Core.Download.Clients.QBittorrent
                             RelativePath = f.Name
                         })
                         .ToList();
+        }
+
+        public List<ListedDownload> GetAllDownloads()
+        {
+            // Without a category every torrent is returned
+            var settings = Json.Deserialize<QBittorrentSettings>(Settings.ToJson());
+            settings.TvCategory = null;
+
+            return Proxy.GetTorrents(settings).Select(torrent =>
+            {
+                var category = torrent.Category.IsNotNullOrWhiteSpace() ? torrent.Category : torrent.Label;
+                var isSeeding = torrent.State is "uploading" or "stalledUP" or "queuedUP" or "forcedUP";
+
+                return new ListedDownload
+                {
+                    DownloadId = torrent.Hash.ToUpper(),
+                    Title = torrent.Name,
+                    Category = category,
+                    IsSonarrCategory = category.IsNotNullOrWhiteSpace() && category == Settings.TvCategory,
+                    IsImportedCategory = category.IsNotNullOrWhiteSpace() && category == Settings.TvImportedCategory,
+                    IsFinished = torrent.Progress >= 1 && (isSeeding || torrent.State is "pausedUP" or "stoppedUP"),
+                    IsSeeding = isSeeding,
+                    Ratio = torrent.Ratio,
+                    Paths = GetTorrentPaths(torrent)
+                };
+            }).ToList();
+        }
+
+        public List<string> GetDownloadFilePaths(string downloadId)
+        {
+            var savePath = new OsPath(Proxy.GetTorrentProperties(downloadId.ToLower(), Settings).SavePath);
+
+            return Proxy.GetTorrentFiles(downloadId.ToLower(), Settings)
+                        .Select(f => _remotePathMappingService.RemapRemoteToLocal(Settings.Host, savePath + new OsPath(f.Name)).FullPath)
+                        .ToList();
+        }
+
+        private List<string> GetTorrentPaths(QBittorrentTorrent torrent)
+        {
+            foreach (var path in new[] { torrent.RootPath, torrent.ContentPath })
+            {
+                if (path.IsNotNullOrWhiteSpace() && !new OsPath(path).Equals(new OsPath(torrent.SavePath), true))
+                {
+                    return new List<string> { _remotePathMappingService.RemapRemoteToLocal(Settings.Host, new OsPath(path)).FullPath };
+                }
+            }
+
+            // The files are directly in the save path, along with those of other torrents
+            var files = GetDownloadFilePaths(torrent.Hash);
+
+            if (files.Empty() && torrent.State is not ("metaDL" or "forcedMetaDL"))
+            {
+                throw new DownloadClientException("qBittorrent didn't say where the files of {0} are", torrent.Name);
+            }
+
+            return files;
         }
 
         public override DownloadClientItem GetImportItem(DownloadClientItem item, DownloadClientItem previousImportAttempt)

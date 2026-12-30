@@ -1,0 +1,55 @@
+.folders {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+
+  margin-bottom: 20px;
+  gap: 20px 40px;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 8px;
+}
+
+.label,
+.help {
+  color: var(--inkMuted);
+  font-size: 12px;
+}
+
+.libraryFolders {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+}
+
+.libraryFolder {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 8px;
+}
+
+.check {
+  flex: none;
+}
+
+.path {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+
+  cursor: pointer;
+}
+
+.addFolder {
+  display: flex;
+  gap: 8px;
+}
+
+.addFolderInput {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}

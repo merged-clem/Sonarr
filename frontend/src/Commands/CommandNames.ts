@@ -14,11 +14,13 @@ enum CommandNames {
   MoveSeries = 'MoveSeries',
   RefreshMonitoredDownloads = 'RefreshMonitoredDownloads',
   RefreshSeries = 'RefreshSeries',
+  RemoveDownloads = 'RemoveDownloads',
   RenameFiles = 'RenameFiles',
   RenameSeries = 'RenameSeries',
   ResetApiKey = 'ResetApiKey',
   ResetQualityDefinitions = 'ResetQualityDefinitions',
   RssSync = 'RssSync',
+  ScanDownloads = 'ScanDownloads',
   SeasonSearch = 'SeasonSearch',
   SeriesSearch = 'SeriesSearch',
 }

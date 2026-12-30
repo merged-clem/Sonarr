@@ -1,6 +1,7 @@
 import React from 'react';
 import { Navigate, Route } from 'react-router-dom';
 import Blocklist from 'Activity/Blocklist/Blocklist';
+import DownloadCleanup from 'Activity/DownloadCleanup/DownloadCleanup';
 import History from 'Activity/History/History';
 import Queue from 'Activity/Queue/Queue';
 import AddNewSeries from 'AddSeries/AddNewSeries/AddNewSeries';
@@ -91,6 +92,8 @@ export function appRouteElements() {
       <Route path="/activity/queue/:statusGroup?" element={<Queue />} />
 
       <Route path="/activity/blocklist" element={<Blocklist />} />
+
+      <Route path="/activity/cleanup" element={<DownloadCleanup />} />
 
       {/*
         Wanted
