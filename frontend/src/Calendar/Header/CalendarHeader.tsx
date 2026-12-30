@@ -2,7 +2,7 @@ import moment from 'moment-timezone';
 import React, { useCallback, useMemo } from 'react';
 import { useAppDimensions } from 'App/appStore';
 import {
-  setCalendarOption,
+  setCalendarView,
   useCalendarOption,
 } from 'Calendar/calendarOptionsStore';
 import { CalendarView } from 'Calendar/calendarViews';
@@ -14,6 +14,7 @@ import useCalendar, {
   useCalendarRange,
   useCalendarTime,
 } from 'Calendar/useCalendar';
+import { VIEW_SHORTCUTS } from 'Calendar/useCalendarShortcuts';
 import DateInput from 'Components/DateInput';
 import Icon from 'Components/Icon';
 import Link from 'Components/Link/Link';
@@ -22,6 +23,7 @@ import Menu from 'Components/Menu/Menu';
 import MenuButton from 'Components/Menu/MenuButton';
 import MenuContent from 'Components/Menu/MenuContent';
 import ViewMenuItem from 'Components/Menu/ViewMenuItem';
+import ShortcutHint from 'Components/ShortcutHint';
 import { align, icons } from 'Helpers/Props';
 import { useUiSettingsValues } from 'Settings/UI/useUiSettings';
 import translate from 'Utilities/String/translate';
@@ -68,7 +70,7 @@ function CalendarHeader() {
   const navigationLabels = getNavigationLabels(view);
 
   const handleViewChange = useCallback((newView: string) => {
-    setCalendarOption('view', newView as CalendarView);
+    setCalendarView(newView as CalendarView);
   }, []);
 
   const handleTodayPress = useCallback(() => {
@@ -201,6 +203,7 @@ function CalendarHeader() {
                     onPress={handleViewChange}
                   >
                     {translate('Month')}
+                    <ShortcutHint shortcutKey={VIEW_SHORTCUTS.month} />
                   </ViewMenuItem>
                 )}
 
@@ -210,6 +213,7 @@ function CalendarHeader() {
                   onPress={handleViewChange}
                 >
                   {translate('Week')}
+                  <ShortcutHint shortcutKey={VIEW_SHORTCUTS.week} />
                 </ViewMenuItem>
 
                 <ViewMenuItem
@@ -218,6 +222,7 @@ function CalendarHeader() {
                   onPress={handleViewChange}
                 >
                   {translate('Forecast')}
+                  <ShortcutHint shortcutKey={VIEW_SHORTCUTS.forecast} />
                 </ViewMenuItem>
 
                 <ViewMenuItem
@@ -226,6 +231,7 @@ function CalendarHeader() {
                   onPress={handleViewChange}
                 >
                   {translate('Day')}
+                  <ShortcutHint shortcutKey={VIEW_SHORTCUTS.day} />
                 </ViewMenuItem>
 
                 <ViewMenuItem
@@ -234,6 +240,7 @@ function CalendarHeader() {
                   onPress={handleViewChange}
                 >
                   {translate('Agenda')}
+                  <ShortcutHint shortcutKey={VIEW_SHORTCUTS.agenda} />
                 </ViewMenuItem>
               </MenuContent>
             </Menu>

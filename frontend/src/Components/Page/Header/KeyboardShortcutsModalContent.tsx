@@ -1,23 +1,13 @@
 import React from 'react';
-import { Shortcut, shortcuts } from 'Components/keyboardShortcuts';
 import Button from 'Components/Link/Button';
 import ModalBody from 'Components/Modal/ModalBody';
 import ModalContent from 'Components/Modal/ModalContent';
 import ModalFooter from 'Components/Modal/ModalFooter';
 import ModalHeader from 'Components/Modal/ModalHeader';
+import { shortcuts } from 'Helpers/Hooks/useKeyboardShortcuts';
 import { useSystemStatusData } from 'System/Status/useSystemStatus';
 import translate from 'Utilities/String/translate';
 import styles from './KeyboardShortcutsModalContent.module.css';
-
-function getShortcuts() {
-  const allShortcuts: Shortcut[] = [];
-
-  Object.keys(shortcuts).forEach((key) => {
-    allShortcuts.push(shortcuts[key]);
-  });
-
-  return allShortcuts;
-}
 
 function getShortcutKey(combo: string, isOsx: boolean) {
   const comboMatch = combo.match(/(.+?)\+(.)/);
@@ -45,14 +35,13 @@ function KeyboardShortcutsModalContent({
   onModalClose,
 }: KeyboardShortcutsModalContentProps) {
   const { isOsx } = useSystemStatusData();
-  const allShortcuts = getShortcuts();
 
   return (
     <ModalContent onModalClose={onModalClose}>
       <ModalHeader>{translate('KeyboardShortcuts')}</ModalHeader>
 
       <ModalBody>
-        {allShortcuts.map((shortcut) => {
+        {Object.values(shortcuts).map((shortcut) => {
           return (
             <div key={shortcut.name} className={styles.shortcut}>
               <div className={styles.key}>

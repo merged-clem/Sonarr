@@ -3,6 +3,8 @@
 }
 
 .dayHeader {
+  scroll-margin-top: var(--calendarStickyHeight, 0);
+
   margin: 20px 8px 2px;
   padding-bottom: 8px;
   border-bottom: 1px solid var(--hairline);
@@ -13,5 +15,23 @@
 
   &:first-child {
     margin-top: 0;
+  }
+}
+
+.noEvents {
+  padding: 32px 0;
+  color: var(--inkMuted);
+  text-align: center;
+  font-size: 15px;
+}
+
+.problems {
+  padding: 10px 16px 12px 60px;
+  border-bottom: 1px solid var(--borderColor);
+}
+
+@media (--breakpointSmall) {
+  .problems {
+    padding-left: 16px;
   }
 }

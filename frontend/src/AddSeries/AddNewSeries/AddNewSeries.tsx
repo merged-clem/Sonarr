@@ -8,7 +8,9 @@ import LoadingIndicator from 'Components/Loading/LoadingIndicator';
 import PageContent from 'Components/Page/PageContent';
 import PageContentBody from 'Components/Page/PageContentBody';
 import PageHeading from 'Components/Page/PageHeading';
+import ShortcutHint from 'Components/ShortcutHint';
 import useDebounce from 'Helpers/Hooks/useDebounce';
+import useFocusShortcut from 'Helpers/Hooks/useFocusShortcut';
 import useQueryParams from 'Helpers/Hooks/useQueryParams';
 import { icons, kinds } from 'Helpers/Props';
 import { usePreferredMetadataLanguage } from 'Language/useLanguages';
@@ -30,6 +32,8 @@ function AddNewSeries() {
   const [isFetching, setIsFetching] = useState(false);
   const [isMetadataSettingsModalOpen, setIsMetadataSettingsModalOpen] =
     useState(false);
+  useFocusShortcut('focusPageFilter', searchInputRef);
+
   const query = useDebounce(term, term ? 300 : 0);
 
   const handleSearchInputChange = useCallback(
@@ -94,6 +98,7 @@ function AddNewSeries() {
               autoFocus={true}
               onChange={handleSearchInputChange}
             />
+            <ShortcutHint shortcutKey="focusPageFilter" isInInput={true} />
 
             {term ? (
               <IconButton

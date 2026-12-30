@@ -1,0 +1,53 @@
+.toolbar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+
+  padding-bottom: 8px;
+}
+
+.layoutButtons {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  padding: 2px 8px 2px 2px;
+  height: 36px;
+  border: 1px solid var(--borderColor);
+  border-radius: 8px;
+  gap: 2px;
+}
+
+.layoutButton {
+  composes: link from 'Components/Link/Link.module.css';
+
+  display: inline-flex;
+  align-items: center;
+  padding: 0 10px;
+  height: 100%;
+  border-radius: 6px;
+  color: var(--inkSoft);
+  font-weight: 500;
+  font-size: 12px;
+  gap: 6px;
+
+  &:last-of-type {
+    margin-right: 6px;
+  }
+
+  &:hover {
+    color: var(--ink);
+  }
+
+  &[aria-pressed=true] {
+    background-color: var(--paperWarm);
+    color: var(--accent);
+  }
+}
+
+@media (--breakpointSmall) {
+  .toolbar {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}

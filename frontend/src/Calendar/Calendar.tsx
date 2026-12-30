@@ -12,11 +12,13 @@ import {
 } from 'Utilities/pagePopulator';
 import translate from 'Utilities/String/translate';
 import Agenda from './Agenda/Agenda';
-import { useCalendarOption } from './calendarOptionsStore';
+import { useIsCalendarList } from './calendarOptionsStore';
 import CalendarDays from './Day/CalendarDays';
 import DaysOfWeek from './Day/DaysOfWeek';
 import CalendarHeader from './Header/CalendarHeader';
+import CalendarToolbar from './Header/CalendarToolbar';
 import useCalendar, { goToToday } from './useCalendar';
+import useCalendarShortcuts from './useCalendarShortcuts';
 import styles from './Calendar.module.css';
 
 const UPDATE_DELAY = 3600000; // 1 hour
@@ -26,9 +28,11 @@ function Calendar() {
   const updateTimeout = useRef<ReturnType<typeof setTimeout>>();
 
   const { isFetching, isLoading, error, refetch } = useCalendar();
-  const view = useCalendarOption('view');
+  const isList = useIsCalendarList();
   const contentRef = useRef<HTMLDivElement>(null);
   const stickyRef = useRef<HTMLDivElement>(null);
+
+  useCalendarShortcuts();
 
   const isRefreshingSeries = useCommandExecuting(CommandNames.RefreshSeries);
 
@@ -98,7 +102,7 @@ function Calendar() {
     observer.observe(sticky);
 
     return () => observer.disconnect();
-  }, [isLoading, error, view]);
+  }, [isLoading, error]);
 
   useEffect(() => {
     if (wasRefreshingSeries && !isRefreshingSeries) {
@@ -113,19 +117,14 @@ function Calendar() {
         <Alert kind={kinds.DANGER}>{translate('CalendarLoadError')}</Alert>
       ) : null}
       {!error && !isLoading ? (
-        <div
-          ref={view === 'agenda' ? undefined : contentRef}
-          className={styles.calendarContent}
-        >
-          <div
-            ref={view === 'agenda' ? undefined : stickyRef}
-            className={styles.sticky}
-          >
+        <div ref={contentRef} className={styles.calendarContent}>
+          <div ref={stickyRef} className={styles.sticky}>
+            <CalendarToolbar />
             <CalendarHeader />
-            {view === 'agenda' ? null : <DaysOfWeek />}
+            {isList ? null : <DaysOfWeek />}
           </div>
 
-          {view === 'agenda' ? <Agenda /> : <CalendarDays />}
+          {isList ? <Agenda /> : <CalendarDays />}
         </div>
       ) : null}
     </div>

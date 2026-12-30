@@ -5,13 +5,15 @@ import translate from 'Utilities/String/translate';
 export interface Shortcut {
   key: string;
   name: string;
+  // Acts on the page, so it's ignored while a modal covers it
+  isPage?: boolean;
 }
 
 interface BindingOptions {
   isGlobal?: boolean;
 }
 
-export const shortcuts = {
+const definitions = {
   openKeyboardShortcutsModal: {
     key: '?',
     get name() {
@@ -35,8 +37,17 @@ export const shortcuts = {
 
   focusSeriesSearchInput: {
     key: 's',
+    isPage: true,
     get name() {
       return translate('KeyboardShortcutsFocusSearchBox');
+    },
+  },
+
+  focusPageFilter: {
+    key: 'f',
+    isPage: true,
+    get name() {
+      return translate('KeyboardShortcutsFocusPageFilter');
     },
   },
 
@@ -46,7 +57,63 @@ export const shortcuts = {
       return translate('KeyboardShortcutsSaveSettings');
     },
   },
+
+  toggleCalendarLayout: {
+    key: 'v',
+    isPage: true,
+    get name() {
+      return translate('KeyboardShortcutsCalendarLayout');
+    },
+  },
+
+  calendarMonth: {
+    key: 'm',
+    isPage: true,
+    get name() {
+      return translate('KeyboardShortcutsCalendarMonth');
+    },
+  },
+
+  calendarWeek: {
+    key: 'w',
+    isPage: true,
+    get name() {
+      return translate('KeyboardShortcutsCalendarWeek');
+    },
+  },
+
+  calendarForecast: {
+    key: 'o',
+    isPage: true,
+    get name() {
+      return translate('KeyboardShortcutsCalendarForecast');
+    },
+  },
+
+  calendarDay: {
+    key: 'd',
+    isPage: true,
+    get name() {
+      return translate('KeyboardShortcutsCalendarDay');
+    },
+  },
+
+  calendarAgenda: {
+    key: 'a',
+    isPage: true,
+    get name() {
+      return translate('KeyboardShortcutsCalendarAgenda');
+    },
+  },
 };
+
+export type ShortcutKey = keyof typeof definitions;
+
+export const shortcuts: Record<ShortcutKey, Shortcut> = definitions;
+
+const pageKeys = Object.values(shortcuts)
+  .filter(({ isPage }) => isPage)
+  .map(({ key }) => key);
 
 function useKeyboardShortcuts() {
   const bindings = useRef<Record<string, BindingOptions>>({});
@@ -55,6 +122,13 @@ function useKeyboardShortcuts() {
   const handleStop = useCallback(
     (_e: Mousetrap.ExtendedKeyboardEvent, element: Element, combo: string) => {
       const binding = bindings.current[combo];
+
+      if (
+        pageKeys.includes(combo) &&
+        document.querySelector('[aria-modal="true"]')
+      ) {
+        return true;
+      }
 
       if (!binding || binding.isGlobal) {
         return false;
@@ -72,7 +146,7 @@ function useKeyboardShortcuts() {
 
   const bindShortcut = useCallback(
     (
-      shortcutKey: keyof typeof shortcuts,
+      shortcutKey: ShortcutKey,
       callback: (e: Mousetrap.ExtendedKeyboardEvent, combo: string) => void,
       options: BindingOptions = {}
     ) => {
@@ -84,7 +158,7 @@ function useKeyboardShortcuts() {
     []
   );
 
-  const unbindShortcut = useCallback((shortcutKey: keyof typeof shortcuts) => {
+  const unbindShortcut = useCallback((shortcutKey: ShortcutKey) => {
     const shortcut = shortcuts[shortcutKey];
 
     delete bindings.current[shortcut.key];

@@ -5,7 +5,6 @@ import {
   useRole,
 } from '@floating-ui/react';
 import classNames from 'classnames';
-import { ExtendedKeyboardEvent } from 'mousetrap';
 import React, {
   ChangeEvent,
   KeyboardEvent,
@@ -22,7 +21,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useDebouncedCallback } from 'use-debounce';
 import Icon from 'Components/Icon';
 import LoadingIndicator from 'Components/Loading/LoadingIndicator';
-import useKeyboardShortcuts from 'Helpers/Hooks/useKeyboardShortcuts';
+import ShortcutHint from 'Components/ShortcutHint';
+import useFocusShortcut from 'Helpers/Hooks/useFocusShortcut';
 import { icons } from 'Helpers/Props';
 import Series from 'Series/Series';
 import useSeries from 'Series/useSeries';
@@ -132,7 +132,6 @@ function SeriesSearchInput() {
   const tagList = useTagList();
   const series = useSeriesSuggestions(tagList);
   const navigate = useNavigate();
-  const { bindShortcut, unbindShortcut } = useKeyboardShortcuts();
   const sectionId = useId();
 
   const [value, setValue] = useState('');
@@ -234,11 +233,6 @@ function SeriesSearchInput() {
     setSuggestions([]);
     setActiveIndex(null);
     isLoading.current = false;
-  }, []);
-
-  const focusInput = useCallback((event: ExtendedKeyboardEvent) => {
-    event.preventDefault();
-    inputRef.current?.focus();
   }, []);
 
   const handleChange = useCallback(
@@ -375,13 +369,7 @@ function SeriesSearchInput() {
     };
   }, [handleSuggestionsReceived]);
 
-  useEffect(() => {
-    bindShortcut('focusSeriesSearchInput', focusInput);
-
-    return () => {
-      unbindShortcut('focusSeriesSearchInput');
-    };
-  }, [bindShortcut, unbindShortcut, focusInput]);
+  useFocusShortcut('focusSeriesSearchInput', inputRef);
 
   let itemIndex = 0;
 
@@ -407,6 +395,7 @@ function SeriesSearchInput() {
               onTouchEnd: handleTouchEnd,
             })}
           />
+          <ShortcutHint shortcutKey="focusSeriesSearchInput" isInInput={true} />
 
           {isOpen ? (
             <div

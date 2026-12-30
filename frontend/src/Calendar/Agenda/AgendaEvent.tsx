@@ -7,38 +7,25 @@ import CalendarEventQueueDetails from 'Calendar/Events/CalendarEventQueueDetails
 import getCalendarStatusLabel from 'Calendar/Events/getCalendarStatusLabel';
 import getStatusStyle from 'Calendar/getStatusStyle';
 import Icon from 'Components/Icon';
+import Label from 'Components/Label';
 import Link from 'Components/Link/Link';
 import EpisodeDetailsModal from 'Episode/EpisodeDetailsModal';
 import episodeEntities from 'Episode/episodeEntities';
 import getFinaleTypeName from 'Episode/getFinaleTypeName';
+import { useGetEpisodeStatus } from 'Episode/Status/ImportStatusProvider';
 import { useEpisodeFile } from 'EpisodeFile/EpisodeFileProvider';
 import { icons, kinds } from 'Helpers/Props';
 import SeriesPoster from 'Series/SeriesPoster';
 import { useSingleSeries } from 'Series/useSeries';
 import { useUiSettingsValues } from 'Settings/UI/useUiSettings';
+import { CalendarItem } from 'typings/Calendar';
 import formatDateTime from 'Utilities/Date/formatDateTime';
 import formatTime from 'Utilities/Date/formatTime';
 import padNumber from 'Utilities/Number/padNumber';
 import translate from 'Utilities/String/translate';
 import styles from './AgendaEvent.module.css';
 
-interface AgendaEventProps {
-  id: number;
-  seriesId: number;
-  episodeFileId: number;
-  title: string;
-  seasonNumber: number;
-  episodeNumber: number;
-  absoluteEpisodeNumber?: number;
-  airDateUtc: string;
-  monitored: boolean;
-  unverifiedSceneNumbering?: boolean;
-  finaleType?: string;
-  hasFile: boolean;
-  grabbed?: boolean;
-}
-
-function AgendaEvent(props: AgendaEventProps) {
+function AgendaEvent(props: CalendarItem) {
   const {
     id,
     seriesId,
@@ -81,6 +68,9 @@ function AgendaEvent(props: AgendaEventProps) {
     endTime,
     isMonitored
   );
+  const status = useGetEpisodeStatus()({ ...props, monitored: isMonitored });
+  // The status only knows that it has started, not that it's still on
+  const isOnAir = statusStyle === 'onAir' && status.kind !== 'danger';
   const missingAbsoluteNumber =
     series.seriesType === 'anime' && seasonNumber > 0 && !absoluteEpisodeNumber;
   const eventLabel = translate('CalendarOpenEpisodeDetails', {
@@ -221,6 +211,10 @@ function AgendaEvent(props: AgendaEventProps) {
               title={translate('Special')}
             />
           ) : null}
+
+          <Label className={styles.status} kind={status.kind}>
+            {isOnAir ? translate('OnAir') : status.label}
+          </Label>
         </div>
       </div>
 

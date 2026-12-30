@@ -1,0 +1,147 @@
+.filter {
+  position: relative;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.inputContainer {
+  @add-mixin scrollbar;
+  @add-mixin scrollbarTrack;
+  @add-mixin scrollbarThumb;
+
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  overflow-y: auto;
+  padding: 3px 6px 3px 10px;
+  min-height: 36px;
+  max-height: 96px;
+  border: 1px solid var(--inputBorderColor);
+  border-radius: 8px;
+  background-color: var(--inputBackgroundColor);
+  gap: 4px 6px;
+
+  &:focus-within,
+  .hasSeries & {
+    border-color: var(--accent);
+  }
+}
+
+.icon {
+  flex-shrink: 0;
+  color: var(--inkMuted);
+}
+
+.series {
+  composes: link from 'Components/Link/Link.module.css';
+
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+  max-width: min(240px, 100%);
+  border-radius: 6px;
+  background-color: var(--paperWarm);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 16px;
+  gap: 6px;
+
+  &:hover {
+    color: var(--accent);
+  }
+}
+
+.seriesTitle {
+  @add-mixin truncate;
+}
+
+.inputWrapper {
+  position: relative;
+  flex: 1 1 140px;
+}
+
+.input {
+  padding: 0 24px 0 0;
+  width: 100%;
+  height: 28px;
+  border: none;
+  background-color: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  font-family: var(--defaultFontFamily);
+
+  &::placeholder {
+    color: var(--inkMuted);
+  }
+
+  &:focus {
+    outline: 0;
+  }
+  @media (pointer: coarse) {
+    font-size: 16px;
+  }
+}
+
+.clear {
+  composes: link from 'Components/Link/Link.module.css';
+
+  display: inline-flex;
+  padding: 6px;
+  color: var(--inkMuted);
+
+  &:hover {
+    color: var(--ink);
+  }
+}
+
+.dropdown {
+  @add-mixin scrollbar;
+  @add-mixin scrollbarTrack;
+  @add-mixin scrollbarThumb;
+
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 1000;
+  overflow-y: auto;
+  padding: 6px;
+  min-width: 100%;
+  max-width: 420px;
+  max-height: 320px;
+  width: max-content;
+  border: 1px solid var(--borderColor);
+  border-radius: 12px;
+  background-color: var(--cardBackgroundColor);
+  box-shadow: var(--shadowDropdown);
+  color: var(--ink);
+}
+
+.suggestion {
+  @add-mixin truncate;
+
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.suggestion:hover,
+.isHighlighted {
+  background-color: var(--menuItemHoverBackgroundColor);
+}
+
+.noResults {
+  padding: 7px 10px;
+  color: var(--inkMuted);
+  font-size: 13px;
+}
+
+@media (--breakpointSmall) {
+  .filter {
+    flex: 1 1 180px;
+  }
+
+  .hasSeries {
+    flex-basis: 100%;
+  }
+}
