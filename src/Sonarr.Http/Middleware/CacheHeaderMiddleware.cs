@@ -22,6 +22,20 @@ namespace Sonarr.Http.Middleware
                 if (_cacheableSpecification.IsCacheable(context.Request))
                 {
                     context.Response.Headers.EnableCache();
+
+                    // The status is only known once the response is about to be sent. Without this a
+                    // browser keeps a "not found" for a year, e.g. a cover that isn't downloaded yet.
+                    context.Response.OnStarting(() =>
+                    {
+                        var status = context.Response.StatusCode;
+
+                        if (status >= 300 && status != StatusCodes.Status304NotModified)
+                        {
+                            context.Response.Headers.DisableCache();
+                        }
+
+                        return Task.CompletedTask;
+                    });
                 }
                 else
                 {
