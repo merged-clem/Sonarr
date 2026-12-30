@@ -180,9 +180,13 @@ function getSortValue(
     }
 
     case 'status': {
-      const { label, isInQueue } = getEpisodeStatus(episode);
+      const { label, displayStatus } = getEpisodeStatus(episode);
 
-      if (file && !isInQueue && file.quality?.quality?.name) {
+      // Downloaded episodes show their quality instead of the status
+      if (
+        displayStatus === 'episodeDownloaded' &&
+        file?.quality?.quality?.name
+      ) {
         return file.quality.quality.name;
       }
 
