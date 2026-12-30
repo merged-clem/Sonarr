@@ -6,7 +6,7 @@ import {
 } from 'typings/Queue';
 import translate from 'Utilities/String/translate';
 
-interface GetQueueStatusOptions {
+export interface GetQueueStatusOptions {
   sourceTitle: string;
   status: string;
   trackedDownloadStatus?: QueueTrackedDownloadStatus;

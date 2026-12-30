@@ -26,42 +26,42 @@ public static class QueuedEpisodeStatus
                     .ToDictionary(g => g.Key, g => g.Select(e => e.Status).MinBy(Precedence.IndexOf));
     }
 
+    // Keep in line with the queue status pages (QueueStatusGroup), so the counts agree with what they list
     private static EpisodeDownloadStatus? GetStatus(Queue.Queue item)
     {
-        switch (item.TrackedDownloadState)
+        // No longer in progress, the library knows the status
+        if (item.TrackedDownloadState is TrackedDownloadState.Imported or TrackedDownloadState.Ignored)
         {
-            // No longer in progress, the library knows the status
-            case TrackedDownloadState.Imported:
-            case TrackedDownloadState.Ignored:
-                return null;
-            case TrackedDownloadState.Failed:
-            case TrackedDownloadState.FailedPending:
-                return EpisodeDownloadStatus.FailedOrWarning;
-            case TrackedDownloadState.ImportBlocked:
-                return EpisodeDownloadStatus.ImportBlocked;
+            return null;
         }
 
-        if (item.Status == QueueStatus.Failed || item.TrackedDownloadStatus == TrackedDownloadStatus.Error)
+        if (item.Status is QueueStatus.Delay or QueueStatus.DownloadClientUnavailable or QueueStatus.Fallback)
+        {
+            return EpisodeDownloadStatus.Queued;
+        }
+
+        if (item.Status is QueueStatus.Failed or QueueStatus.Warning ||
+            item.TrackedDownloadState is TrackedDownloadState.FailedPending or TrackedDownloadState.Failed ||
+            item.TrackedDownloadStatus == TrackedDownloadStatus.Error)
         {
             return EpisodeDownloadStatus.FailedOrWarning;
         }
 
-        // Before warnings, imports that are retried keep the warning from the last attempt
-        if (item.TrackedDownloadState is TrackedDownloadState.ImportPending or TrackedDownloadState.Importing)
+        if (item.Status == QueueStatus.Completed)
         {
-            return EpisodeDownloadStatus.WaitingToImport;
+            if (item.TrackedDownloadState == TrackedDownloadState.Importing)
+            {
+                return EpisodeDownloadStatus.WaitingToImport;
+            }
+
+            // Blocked imports go back to pending on every retry, the warning is what stays
+            return item.TrackedDownloadState == TrackedDownloadState.ImportBlocked || item.TrackedDownloadStatus == TrackedDownloadStatus.Warning
+                ? EpisodeDownloadStatus.ImportBlocked
+                : EpisodeDownloadStatus.WaitingToImport;
         }
 
-        if (item.Status == QueueStatus.Warning || item.TrackedDownloadStatus == TrackedDownloadStatus.Warning)
-        {
-            return EpisodeDownloadStatus.FailedOrWarning;
-        }
-
-        return item.Status switch
-        {
-            QueueStatus.Downloading => EpisodeDownloadStatus.Downloading,
-            QueueStatus.Completed => EpisodeDownloadStatus.WaitingToImport,
-            _ => EpisodeDownloadStatus.Queued
-        };
+        return item.Status is QueueStatus.Queued or QueueStatus.Paused
+            ? EpisodeDownloadStatus.Queued
+            : EpisodeDownloadStatus.Downloading;
     }
 }
