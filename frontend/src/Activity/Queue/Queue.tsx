@@ -5,12 +5,14 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { useParams } from 'react-router';
 import { SelectProvider, useSelect } from 'App/Select/SelectContext';
 import CommandNames from 'Commands/CommandNames';
 import { useCommandExecuting, useExecuteCommand } from 'Commands/useCommands';
 import Alert from 'Components/Alert';
 import LoadingIndicator from 'Components/Loading/LoadingIndicator';
 import FilterMenu from 'Components/Menu/FilterMenu';
+import NotFound from 'Components/NotFound';
 import PageContent from 'Components/Page/PageContent';
 import PageContentBody from 'Components/Page/PageContentBody';
 import PageHeading from 'Components/Page/PageHeading';
@@ -51,6 +53,7 @@ import {
   setQueueRefreshBlocked,
 } from './queueRefresh';
 import QueueRow from './QueueRow';
+import { useQueueFilterOption, useQueueStatusGroup } from './queueStatusGroups';
 import RemoveQueueItemModal from './RemoveQueueItemModal';
 import useQueueStatus from './Status/useQueueStatus';
 import useQueue, {
@@ -74,15 +77,18 @@ function QueueContent() {
     goToPage,
   } = useQueue();
 
-  const { columns, pageSize, sortKey, sortDirection, selectedFilterKey } =
-    useQueueOptions();
+  const { columns, pageSize, sortKey, sortDirection } = useQueueOptions();
+
+  const statusGroup = useQueueStatusGroup();
+  const { optionName: filterOptionName, selectedFilterKey } =
+    useQueueFilterOption(!!statusGroup);
 
   const filters = useFilters();
 
   const { isRemoving, removeQueueItems } = useRemoveQueueItems();
   const { isGrabbing, grabQueueItems } = useGrabQueueItems();
 
-  const { count } = useQueueStatus();
+  const { count } = useQueueStatus(statusGroup?.key);
 
   const episodeIds = useMemo(() => {
     return selectUniqueIds<QueueModel, number>(records, 'episodeIds');
@@ -209,9 +215,9 @@ function QueueContent() {
 
   const handleFilterSelect = useCallback(
     (selectedFilterKey: string | number) => {
-      setQueueOption('selectedFilterKey', selectedFilterKey);
+      setQueueOption(filterOptionName, selectedFilterKey);
     },
-    []
+    [filterOptionName]
   );
 
   const handleSortPress = useCallback(
@@ -274,7 +280,13 @@ function QueueContent() {
   }, []);
 
   return (
-    <PageContent title={translate('Queue')}>
+    <PageContent
+      title={
+        statusGroup
+          ? `${translate('Queue')} - ${statusGroup.title()}`
+          : translate('Queue')
+      }
+    >
       <PageToolbar>
         <ToolbarItem
           id="refresh"
@@ -350,7 +362,10 @@ function QueueContent() {
       </PageToolbar>
 
       <PageContentBody>
-        <PageHeading scope={translate('Activity')} title={translate('Queue')} />
+        <PageHeading
+          scope={translate(statusGroup ? 'Queue' : 'Activity')}
+          title={statusGroup ? statusGroup.title() : translate('Queue')}
+        />
 
         {isRefreshing && !isAllPopulated ? <LoadingIndicator /> : null}
 
@@ -362,7 +377,9 @@ function QueueContent() {
           <PageMessage>
             {selectedFilterKey !== 'all' && count > 0
               ? translate('QueueFilterHasNoItems')
-              : translate('QueueIsEmpty')}
+              : translate(
+                  statusGroup ? 'QueueStatusGroupIsEmpty' : 'QueueIsEmpty'
+                )}
           </PageMessage>
         ) : null}
 
@@ -386,6 +403,7 @@ function QueueContent() {
                     <QueueRow
                       key={item.id}
                       columns={columns}
+                      showReason={!!statusGroup}
                       {...item}
                       onQueueRowModalOpenOrClose={
                         handleQueueRowModalOpenOrClose
@@ -464,7 +482,7 @@ function QueueContent() {
   );
 }
 
-function Queue() {
+function QueuePage() {
   const { records } = useQueue();
 
   return (
@@ -472,6 +490,18 @@ function Queue() {
       <QueueContent />
     </SelectProvider>
   );
+}
+
+function Queue() {
+  const params = useParams();
+  const statusGroup = useQueueStatusGroup();
+
+  if (params.statusGroup && !statusGroup) {
+    return <NotFound />;
+  }
+
+  // Start fresh on each page so selections never carry over to another status
+  return <QueuePage key={statusGroup?.key} />;
 }
 
 export default Queue;

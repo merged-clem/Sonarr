@@ -1,5 +1,5 @@
 import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Filter, FilterBuilderProp } from 'Filters/Filter';
 import { useCustomFiltersList } from 'Filters/useCustomFilters';
 import useApiMutation from 'Helpers/Hooks/useApiMutation';
@@ -11,6 +11,7 @@ import getQueryString from 'Utilities/Fetch/getQueryString';
 import findSelectedFilters from 'Utilities/Filter/findSelectedFilters';
 import translate from 'Utilities/String/translate';
 import { useQueueOptions } from './queueOptionsStore';
+import { useQueueFilterOption, useQueueStatusGroup } from './queueStatusGroups';
 
 interface BulkQueueData {
   ids: number[];
@@ -75,9 +76,12 @@ export const FILTER_BUILDER: FilterBuilderProp<Queue>[] = [
 ];
 
 const useQueue = () => {
-  const { page, goToPage } = usePage('queue');
-  const { pageSize, selectedFilterKey, sortKey, sortDirection } =
-    useQueueOptions();
+  const statusGroup = useQueueStatusGroup()?.key;
+  const { page, goToPage } = usePage(
+    statusGroup ? `queue/${statusGroup}` : 'queue'
+  );
+  const { pageSize, sortKey, sortDirection } = useQueueOptions();
+  const { selectedFilterKey } = useQueueFilterOption(!!statusGroup);
   const customFilters = useCustomFiltersList('queue');
 
   const filters = useMemo(() => {
@@ -86,6 +90,7 @@ const useQueue = () => {
 
   const { refetch, ...query } = usePagedApiQuery<Queue>({
     path: '/queue',
+    queryParams: { statusGroup },
     page,
     pageSize,
     filters,
@@ -95,6 +100,15 @@ const useQueue = () => {
       placeholderData: keepPreviousData,
     },
   });
+
+  const { isPlaceholderData, totalPages } = query;
+
+  // The last page can disappear when items are removed or change status
+  useEffect(() => {
+    if (!isPlaceholderData && totalPages > 0 && page > totalPages) {
+      goToPage(totalPages);
+    }
+  }, [isPlaceholderData, totalPages, page, goToPage]);
 
   return {
     ...query,

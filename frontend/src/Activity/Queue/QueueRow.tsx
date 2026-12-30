@@ -37,6 +37,7 @@ import formatCustomFormatScore from 'Utilities/Number/formatCustomFormatScore';
 import translate from 'Utilities/String/translate';
 import EpisodeCellContent from './EpisodeCellContent';
 import EpisodeTitleCellContent from './EpisodeTitleCellContent';
+import getQueueReason from './getQueueReason';
 import QueueStatusCell from './QueueStatusCell';
 import RemoveQueueItemModal from './RemoveQueueItemModal';
 import TimeLeftCell from './TimeLeftCell';
@@ -72,6 +73,7 @@ interface QueueRowProps {
   sizeLeft: number;
   isRemoving?: boolean;
   columns: Column[];
+  showReason: boolean;
   onQueueRowModalOpenOrClose: (isOpen: boolean) => void;
 }
 
@@ -104,6 +106,7 @@ function QueueRow(props: QueueRowProps) {
     size,
     sizeLeft,
     columns,
+    showReason,
     onQueueRowModalOpenOrClose,
   } = props;
 
@@ -167,6 +170,17 @@ function QueueRow(props: QueueRowProps) {
     [toggleSelected]
   );
 
+  const reason = showReason
+    ? getQueueReason({
+        sourceTitle: title,
+        status,
+        trackedDownloadStatus,
+        trackedDownloadState,
+        statusMessages,
+        errorMessage,
+      })
+    : null;
+
   const progress = 100 - (sizeLeft / size) * 100;
   const showInteractiveImport =
     status === 'completed' && trackedDownloadStatus === 'warning';
@@ -219,6 +233,8 @@ function QueueRow(props: QueueRowProps) {
               ) : (
                 <span className={styles.unmatchedTitle}>{title}</span>
               )}
+
+              {reason ? <div className={styles.reason}>{reason}</div> : null}
             </TableRowCell>
           );
         }

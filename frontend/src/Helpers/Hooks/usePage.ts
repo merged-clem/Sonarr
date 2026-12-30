@@ -10,6 +10,7 @@ interface PageStore {
   importListExclusion: number;
   missing: number;
   queue: number;
+  [queueStatusPage: `queue/${string}`]: number;
 }
 
 const pageStore = create<PageStore>(() => ({
@@ -36,7 +37,7 @@ const usePage = (kind: keyof PageStore) => {
   }, [navigationType, kind]);
 
   return {
-    page: pageStore((state) => state[kind]),
+    page: pageStore((state) => state[kind] ?? 1),
     goToPage,
   };
 };

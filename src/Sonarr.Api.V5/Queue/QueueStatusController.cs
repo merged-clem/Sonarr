@@ -44,6 +44,10 @@ namespace Sonarr.Api.V5.Queue
             var queue = _queueService.GetQueue();
             var pending = _pendingReleaseService.GetPendingQueue();
 
+            // Pending items are always counted as known, they're never hidden by includeUnknownSeriesItems
+            var totalByGroup = queue.Concat(pending).CountBy(q => q.GetStatusGroup()).ToDictionary();
+            var unknownByGroup = queue.Where(q => q.Series == null).CountBy(q => q.GetStatusGroup()).ToDictionary();
+
             var resource = new QueueStatusResource
             {
                 TotalCount = queue.Count + pending.Count,
@@ -52,7 +56,13 @@ namespace Sonarr.Api.V5.Queue
                 Errors = queue.Any(q => q.Series != null && q.TrackedDownloadStatus == TrackedDownloadStatus.Error),
                 Warnings = queue.Any(q => q.Series != null && q.TrackedDownloadStatus == TrackedDownloadStatus.Warning),
                 UnknownErrors = queue.Any(q => q.Series == null && q.TrackedDownloadStatus == TrackedDownloadStatus.Error),
-                UnknownWarnings = queue.Any(q => q.Series == null && q.TrackedDownloadStatus == TrackedDownloadStatus.Warning)
+                UnknownWarnings = queue.Any(q => q.Series == null && q.TrackedDownloadStatus == TrackedDownloadStatus.Warning),
+                StatusGroups = Enum.GetValues<QueueStatusGroup>().Select(group => new QueueStatusGroupResource
+                {
+                    Group = group,
+                    TotalCount = totalByGroup.GetValueOrDefault(group),
+                    Count = totalByGroup.GetValueOrDefault(group) - unknownByGroup.GetValueOrDefault(group)
+                }).ToList()
             };
 
             _broadcastDebounce.Resume();

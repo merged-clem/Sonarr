@@ -88,7 +88,7 @@ export function appRouteElements() {
 
       <Route path="/activity/history" element={<History />} />
 
-      <Route path="/activity/queue" element={<Queue />} />
+      <Route path="/activity/queue/:statusGroup?" element={<Queue />} />
 
       <Route path="/activity/blocklist" element={<Blocklist />} />
 

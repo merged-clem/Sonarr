@@ -9,6 +9,7 @@ import React, {
 import ReactDOM from 'react-dom';
 import { useLocation } from 'react-router';
 import QueueStatus from 'Activity/Queue/Status/QueueStatus';
+import queueStatusSidebarItems from 'Activity/Queue/Status/queueStatusSidebarItems';
 import {
   setIsSidebarVisible,
   useAppDimension,
@@ -39,6 +40,7 @@ interface SidebarItem {
   isParentItem?: boolean;
   isChildItem?: boolean;
   isHidden?: boolean;
+  isAlwaysExpanded?: boolean;
   statusComponent?: React.ElementType;
   children?: {
     title: string | (() => string);
@@ -113,6 +115,8 @@ const GROUPS: SidebarGroup[] = [
         title: () => translate('Queue'),
         to: '/activity/queue',
         statusComponent: QueueStatus,
+        isAlwaysExpanded: true,
+        children: queueStatusSidebarItems,
       },
       {
         iconName: icons.HISTORY,
@@ -378,16 +382,19 @@ function PageSidebar() {
                       title={link.title}
                       to={link.to}
                       statusComponent={
-                        isActiveParent || !childStatusComponent
+                        isActiveParent ||
+                        !childStatusComponent ||
+                        link.isAlwaysExpanded
                           ? link.statusComponent
                           : childStatusComponent
                       }
                       isActive={pathname === link.to && !hasActiveChild}
                       isActiveParent={isActiveParent}
-                      isParentItem={!!link.children}
+                      isParentItem={!!link.children && !link.isAlwaysExpanded}
                       onPress={handleItemPress}
                     >
-                      {link.children && link.to === activeParent
+                      {link.children &&
+                      (link.isAlwaysExpanded || link.to === activeParent)
                         ? link.children.map((child) => {
                             return (
                               <PageSidebarItem

@@ -1,5 +1,8 @@
 import { useMemo } from 'react';
-import { useQueueOption } from 'Activity/Queue/queueOptionsStore';
+import {
+  QueueStatusGroupKey,
+  useQueueFilterOption,
+} from 'Activity/Queue/queueStatusGroups';
 import { FILTERS } from 'Activity/Queue/useQueue';
 import { useCustomFiltersList } from 'Filters/useCustomFilters';
 import useApiQuery from 'Helpers/Hooks/useApiQuery';
@@ -13,14 +16,19 @@ export interface QueueStatus {
   warnings: boolean;
   unknownErrors: boolean;
   unknownWarnings: boolean;
+  statusGroups: {
+    group: QueueStatusGroupKey;
+    totalCount: number;
+    count: number;
+  }[];
 }
 
-export default function useQueueStatus() {
+export default function useQueueStatus(statusGroup?: QueueStatusGroupKey) {
   const { data } = useApiQuery<QueueStatus>({
     path: '/queue/status',
   });
 
-  const selectedFilterKey = useQueueOption('selectedFilterKey');
+  const { selectedFilterKey } = useQueueFilterOption(!!statusGroup);
   const customFilters = useCustomFiltersList('queue');
 
   const { includeUnknownSeriesItems } = useMemo(() => {
@@ -54,6 +62,17 @@ export default function useQueueStatus() {
   if (!data) {
     return {
       count: 0,
+      errors: false,
+      warnings: false,
+    };
+  }
+
+  if (statusGroup) {
+    const group = data.statusGroups.find((g) => g.group === statusGroup);
+
+    return {
+      count:
+        (includeUnknownSeriesItems ? group?.totalCount : group?.count) ?? 0,
       errors: false,
       warnings: false,
     };

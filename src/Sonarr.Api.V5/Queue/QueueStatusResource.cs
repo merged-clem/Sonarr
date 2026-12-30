@@ -11,5 +11,6 @@ namespace Sonarr.Api.V5.Queue
         public bool Warnings { get; set; }
         public bool UnknownErrors { get; set; }
         public bool UnknownWarnings { get; set; }
+        public List<QueueStatusGroupResource> StatusGroups { get; set; } = [];
     }
 }

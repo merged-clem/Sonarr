@@ -14,6 +14,7 @@ interface QueueRemovalOptions {
 
 export interface QueueOptions extends PageableOptions {
   removalOptions: QueueRemovalOptions;
+  statusPageFilterKey: string | number;
 }
 
 const { useOptions, useOption, setOptions, setOption, setSort } =
@@ -21,6 +22,7 @@ const { useOptions, useOption, setOptions, setOption, setSort } =
     return {
       pageSize: 20,
       selectedFilterKey: 'all',
+      statusPageFilterKey: 'all',
       sortKey: 'time',
       sortDirection: 'descending',
       columns: [
