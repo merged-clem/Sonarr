@@ -1,0 +1,27 @@
+.files {
+  margin: 8px 0 0;
+  padding: 0 0 0 32px;
+  list-style: none;
+}
+
+.file {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+
+  padding: 6px 0;
+  border-top: 1px solid var(--borderColor);
+  font-size: 12px;
+  gap: 2px 12px;
+  overflow-wrap: anywhere;
+}
+
+.size {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.detail {
+  grid-column: 1 / -1;
+
+  color: var(--inkMuted);
+}

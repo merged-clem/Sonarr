@@ -1408,5 +1408,37 @@ namespace NzbDrone.Core.Test.Download.DownloadClientTests.QBittorrentTests
             Mocker.GetMock<IQBittorrentProxySelector>()
                   .Verify(v => v.GetProxy(It.IsAny<QBittorrentSettings>(), true), Times.Once());
         }
+
+        [Test]
+        public void should_list_downloads_of_every_category()
+        {
+            Subject.Definition.Settings.As<QBittorrentSettings>().TvImportedCategory = "tv-done";
+
+            Mocker.GetMock<IQBittorrentProxy>()
+                  .Setup(s => s.GetTorrents(It.Is<QBittorrentSettings>(q => q.TvCategory == null && q.Password == "pass")))
+                  .Returns(new List<QBittorrentTorrent>
+                  {
+                      new() { Hash = "a", Category = "tv", Progress = 1, State = "stalledUP", SavePath = "/downloads/", ContentPath = "/downloads/a" },
+                      new() { Hash = "b", Category = "radarr", Progress = 1, State = "stoppedUP", SavePath = "/downloads", ContentPath = "/downloads/b.mkv" },
+                      new() { Hash = "c", Category = "tv-done", Progress = 0.5, State = "downloading", SavePath = "/downloads/", ContentPath = "/downloads" }
+                  });
+
+            Mocker.GetMock<IQBittorrentProxy>()
+                  .Setup(s => s.GetTorrentProperties("c", It.IsAny<QBittorrentSettings>()))
+                  .Returns(new QBittorrentTorrentProperties { SavePath = "/downloads/" });
+
+            Mocker.GetMock<IQBittorrentProxy>()
+                  .Setup(s => s.GetTorrentFiles("c", It.IsAny<QBittorrentSettings>()))
+                  .Returns(new List<QBittorrentTorrentFile> { new() { Name = "c1.mkv" }, new() { Name = "c2.mkv" } });
+
+            var result = Subject.GetAllDownloads();
+
+            result.Select(d => d.IsSonarrCategory).Should().Equal(true, false, false);
+            result.Select(d => d.IsImportedCategory).Should().Equal(false, false, true);
+            result.Select(d => d.IsFinished).Should().Equal(true, true, false);
+            result.Select(d => d.IsSeeding).Should().Equal(true, false, false);
+            result.SelectMany(d => d.Paths).Should().Equal("/downloads/a", "/downloads/b.mkv", "/downloads/c1.mkv", "/downloads/c2.mkv");
+            Subject.Definition.Settings.As<QBittorrentSettings>().TvCategory.Should().Be("tv");
+        }
     }
 }

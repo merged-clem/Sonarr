@@ -1,0 +1,70 @@
+.progress {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 20px;
+  font-size: 13px;
+  gap: 6px;
+}
+
+.progressPath {
+  min-height: 18px;
+  color: var(--inkMuted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.scanned {
+  margin: 10px 0;
+  color: var(--inkMuted);
+  font-size: 12px;
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+
+  margin: 10px 0 20px;
+  gap: 10px;
+}
+
+.summaryItem {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 14px;
+  border: 1px solid var(--borderColor);
+  border-radius: 8px;
+  background-color: var(--cardBackgroundColor);
+  color: var(--textColor);
+  text-align: left;
+  gap: 2px;
+
+  &:hover {
+    border-color: var(--hairlineStrong);
+    color: var(--textColor);
+    text-decoration: none;
+  }
+
+  &.isActive {
+    border-color: var(--accent);
+    background-color: var(--inputSelectedBackgroundColor);
+  }
+}
+
+.summaryLabel,
+.summaryDescription {
+  color: var(--inkMuted);
+  font-size: 12px;
+}
+
+.summaryValue {
+  font-weight: 600;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.search {
+  composes: input from 'Components/Form/Input.module.css';
+
+  margin-bottom: 10px;
+  max-width: 320px;
+}

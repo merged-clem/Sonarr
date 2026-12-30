@@ -1,0 +1,11 @@
+.download {
+  margin-top: 20px;
+  font-size: 13px;
+}
+
+.path {
+  margin: 0 0 4px;
+  font-weight: 600;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
