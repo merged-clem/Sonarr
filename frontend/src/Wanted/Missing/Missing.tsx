@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import QueueDetailsProvider from 'Activity/Queue/Details/QueueDetailsProvider';
 import { SelectProvider, useSelect } from 'App/Select/SelectContext';
 import CommandNames from 'Commands/CommandNames';
 import { useCommandExecuting, useExecuteCommand } from 'Commands/useCommands';
@@ -21,6 +20,8 @@ import TableBody from 'Components/Table/TableBody';
 import TableOptionsModal from 'Components/Table/TableOptions/TableOptionsModal';
 import TablePager from 'Components/Table/TablePager';
 import Episode from 'Episode/Episode';
+import EpisodeStatusReasonsRow from 'Episode/Status/EpisodeStatusReasonsRow';
+import { EpisodesStatusProvider } from 'Episode/Status/ImportStatusProvider';
 import { useToggleEpisodesMonitored } from 'Episode/useEpisode';
 import { Filter } from 'Filters/Filter';
 import { useCustomFiltersList } from 'Filters/useCustomFilters';
@@ -222,7 +223,7 @@ function MissingContent() {
   }, [refetch]);
 
   return (
-    <QueueDetailsProvider episodeIds={episodeIds}>
+    <EpisodesStatusProvider episodeIds={episodeIds}>
       <PageContent title={translate('Missing')}>
         <PageToolbar>
           <ToolbarItem
@@ -328,7 +329,16 @@ function MissingContent() {
                 <TableBody>
                   {records.map((item) => {
                     return (
-                      <MissingRow key={item.id} columns={columns} {...item} />
+                      <React.Fragment key={item.id}>
+                        <MissingRow columns={columns} {...item} />
+
+                        <EpisodeStatusReasonsRow
+                          episodeId={item.id}
+                          episodeEntity="wanted.missing"
+                          columns={columns}
+                          hasSelectColumn={true}
+                        />
+                      </React.Fragment>
                     );
                   })}
                 </TableBody>
@@ -380,7 +390,7 @@ function MissingContent() {
           onModalClose={handleTableOptionsModalClose}
         />
       </PageContent>
-    </QueueDetailsProvider>
+    </EpisodesStatusProvider>
   );
 }
 

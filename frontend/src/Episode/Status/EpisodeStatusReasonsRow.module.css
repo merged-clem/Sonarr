@@ -1,0 +1,20 @@
+.cell {
+  padding: 0 10px 12px 52px;
+}
+
+.reasons {
+  max-width: 1100px;
+}
+
+@media (--breakpointMedium) {
+  .cell {
+    padding-left: 10px;
+  }
+
+  /* The table scrolls sideways on small screens, keep the text in view */
+  .reasons {
+    position: sticky;
+    left: 10px;
+    max-width: calc(100vw - 60px);
+  }
+}

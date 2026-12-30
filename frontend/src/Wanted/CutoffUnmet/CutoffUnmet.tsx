@@ -27,6 +27,7 @@ import TableBody from 'Components/Table/TableBody';
 import TableOptionsModal from 'Components/Table/TableOptions/TableOptionsModal';
 import TablePager from 'Components/Table/TablePager';
 import Episode from 'Episode/Episode';
+import EpisodeStatusReasonsRow from 'Episode/Status/EpisodeStatusReasonsRow';
 import { useToggleEpisodesMonitored } from 'Episode/useEpisode';
 import EpisodeFileProvider from 'EpisodeFile/EpisodeFileProvider';
 import { Filter } from 'Filters/Filter';
@@ -318,11 +319,16 @@ function CutoffUnmetContent() {
                 <TableBody>
                   {records.map((item) => {
                     return (
-                      <CutoffUnmetRow
-                        key={item.id}
-                        columns={columns}
-                        {...item}
-                      />
+                      <React.Fragment key={item.id}>
+                        <CutoffUnmetRow columns={columns} {...item} />
+
+                        <EpisodeStatusReasonsRow
+                          episodeId={item.id}
+                          episodeEntity="wanted.cutoffUnmet"
+                          columns={columns}
+                          hasSelectColumn={true}
+                        />
+                      </React.Fragment>
                     );
                   })}
                 </TableBody>

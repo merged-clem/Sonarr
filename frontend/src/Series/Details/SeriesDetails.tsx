@@ -27,6 +27,7 @@ import PageToolbarSpacer from 'Components/Page/Toolbar/PageToolbarSpacer';
 import ToolbarItem from 'Components/Page/Toolbar/ToolbarItem';
 import Popover from 'Components/Tooltip/Popover';
 import Tooltip from 'Components/Tooltip/Tooltip';
+import { refreshImportStatus } from 'Episode/Status/ImportStatusProvider';
 import useEpisodes from 'Episode/useEpisodes';
 import useEpisodeFiles from 'EpisodeFile/useEpisodeFiles';
 import usePrevious from 'Helpers/Hooks/usePrevious';
@@ -64,6 +65,7 @@ import SeriesDetailsLinks from './SeriesDetailsLinks';
 import SeriesDetailsPath from './SeriesDetailsPath';
 import SeriesDetailsProvider from './SeriesDetailsProvider';
 import SeriesDetailsSeason from './SeriesDetailsSeason';
+import SeriesProblems from './SeriesProblems';
 import SeriesProgressLabel from './SeriesProgressLabel';
 import SeriesTags from './SeriesTags';
 import styles from './SeriesDetails.module.css';
@@ -367,6 +369,7 @@ function SeriesDetails({ seriesId }: SeriesDetailsProps) {
   const populate = useCallback(() => {
     refetchEpisodes();
     refetchEpisodeFiles();
+    refreshImportStatus();
   }, [refetchEpisodes, refetchEpisodeFiles]);
 
   const originalCountryName = useCountryName(series?.originalCountry);
@@ -917,6 +920,8 @@ function SeriesDetails({ seriesId }: SeriesDetailsProps) {
 
             {isPopulated && !!seasons.length ? (
               <div>
+                <SeriesProblems seriesId={seriesId} />
+
                 {seasons
                   .slice(0)
                   .reverse()

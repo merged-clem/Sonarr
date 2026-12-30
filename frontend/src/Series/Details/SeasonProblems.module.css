@@ -1,0 +1,16 @@
+.label {
+  composes: seasonStatsLabel from './SeriesDetailsSeason.module.css';
+}
+
+.problems {
+  padding: 0 16px 14px;
+}
+
+.showAll {
+  composes: link from 'Components/Link/Link.module.css';
+
+  display: inline-block;
+  margin-top: 8px;
+  text-decoration: underline;
+  font-size: 13px;
+}
