@@ -30,11 +30,6 @@
   text-decoration: none;
 }
 
-.button:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 4px var(--inputFocusBoxShadowColor);
-}
-
 .danger {
   border-color: var(--dangerBorderColor);
   background-color: var(--dangerBackgroundColor);

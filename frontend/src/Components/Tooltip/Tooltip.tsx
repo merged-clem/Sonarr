@@ -139,7 +139,7 @@ function Tooltip(props: TooltipProps) {
           role: contentRole === 'dialog' ? 'button' : undefined,
           tabIndex: isAnchorFocusable ? 0 : undefined,
         })}
-        className={classNames(styles.reference, className)}
+        className={className}
       >
         {anchor}
       </span>

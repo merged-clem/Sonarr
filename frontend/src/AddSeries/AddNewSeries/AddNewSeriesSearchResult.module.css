@@ -112,11 +112,6 @@
     background: var(--paperWarm);
     color: var(--inkSoft);
   }
-
-  &:focus-visible {
-    outline: 0;
-    box-shadow: 0 0 0 1px var(--accent), 0 0 0 4px color-mix(in oklch, var(--accent) 16%, transparent);
-  }
 }
 
 .alreadyExistsIcon {

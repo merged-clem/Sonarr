@@ -19,13 +19,4 @@
     inset: 0;
     content: '';
   }
-
-  &:focus-visible {
-    outline: none;
-
-    &::before {
-      outline: 2px solid var(--linkColor);
-      outline-offset: -2px;
-    }
-  }
 }

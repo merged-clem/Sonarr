@@ -44,15 +44,7 @@
   line-height: 1;
   transition:
     background-color 160ms cubic-bezier(0.25, 1, 0.5, 1),
-    border-color 160ms cubic-bezier(0.25, 1, 0.5, 1),
-    box-shadow 160ms cubic-bezier(0.25, 1, 0.5, 1);
-}
-
-.checkbox:focus + .input,
-.checkbox:focus-visible + .input {
-  outline: 0;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 4px var(--inputFocusBoxShadowColor);
+    border-color 160ms cubic-bezier(0.25, 1, 0.5, 1);
 }
 
 /* Default (unkinded) checked state — accent fill. */

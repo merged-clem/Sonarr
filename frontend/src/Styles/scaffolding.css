@@ -5,11 +5,9 @@
   box-sizing: border-box;
 }
 
-*:focus { outline: none; }
+*:focus,
 *:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 1px var(--accent), 0 0 0 4px var(--inputFocusBoxShadowColor);
-  border-radius: 6px;
 }
 /* stylelint-enable */
 
