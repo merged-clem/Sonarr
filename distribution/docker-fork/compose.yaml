@@ -1,0 +1,19 @@
+# Example for the NAS. Import the .tar first: the image exists only on the NAS, not in a registry.
+# Change every value marked "match v4" to what your v4 container uses.
+services:
+  sonarr-fork:
+    image: sonarr-fork:latest
+    container_name: sonarr-fork
+    pull_policy: never
+    environment:
+      PUID: "1000"          # match v4
+      PGID: "10"            # match v4
+      UMASK: "022"          # match v4
+      TZ: Europe/London     # match v4
+    volumes:
+      - /volume1/docker/sonarr-fork/config:/config   # NEW empty folder, never the v4 one
+      - /volume1/data:/data                          # match v4: same host and container paths
+    ports:
+      - "8990:8989"         # v4 keeps 8989 while you roll back and forth
+    stop_grace_period: 30s
+    restart: unless-stopped
