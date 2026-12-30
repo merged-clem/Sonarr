@@ -1,9 +1,11 @@
+import classNames from 'classnames';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useAppDimension } from 'App/appStore';
 import CommandNames from 'Commands/CommandNames';
 import { useCommands, useExecuteCommand } from 'Commands/useCommands';
 import Icon from 'Components/Icon';
 import Label from 'Components/Label';
+import Button from 'Components/Link/Button';
 import IconButton from 'Components/Link/IconButton';
 import Link from 'Components/Link/Link';
 import SpinnerIconButton from 'Components/Link/SpinnerIconButton';
@@ -13,20 +15,25 @@ import MenuContent from 'Components/Menu/MenuContent';
 import MenuItem from 'Components/Menu/MenuItem';
 import MonitorToggleButton from 'Components/MonitorToggleButton';
 import SpinnerIcon from 'Components/SpinnerIcon';
+import Column from 'Components/Table/Column';
 import Table from 'Components/Table/Table';
 import TableBody from 'Components/Table/TableBody';
 import Popover from 'Components/Tooltip/Popover';
 import Episode from 'Episode/Episode';
 import {
+  DEFAULT_EPISODE_SORT_DIRECTION,
+  DEFAULT_EPISODE_SORT_KEY,
+  resetEpisodeSort,
   setEpisodeOptions,
   setEpisodeSort,
   useEpisodeOptions,
 } from 'Episode/episodeOptionsStore';
+import { getDefaultEpisodeSortDirection } from 'Episode/sortSeasonEpisodes';
 import EpisodeStatusReasonsRow from 'Episode/Status/EpisodeStatusReasonsRow';
 import { getQueryKey, useToggleEpisodesMonitored } from 'Episode/useEpisode';
 import { useSeasonEpisodes } from 'Episode/useEpisodes';
 import usePrevious from 'Helpers/Hooks/usePrevious';
-import { align, icons, tooltipPositions } from 'Helpers/Props';
+import { align, icons, sortDirections, tooltipPositions } from 'Helpers/Props';
 import { SortDirection } from 'Helpers/Props/sortDirections';
 import InteractiveImportModal from 'InteractiveImport/InteractiveImportModal';
 import { manageEpisodesOptionsStore } from 'InteractiveImport/interactiveImportOptionsStore';
@@ -47,6 +54,30 @@ import SeasonInfo from './SeasonInfo';
 import SeasonProblems, { SeasonProblemLabels } from './SeasonProblems';
 import SeasonProgressLabel from './SeasonProgressLabel';
 import styles from './SeriesDetailsSeason.module.css';
+
+function getColumnLabel(column: Column | undefined, fallback: string) {
+  if (!column) {
+    return fallback;
+  }
+
+  if (typeof column.columnLabel === 'function') {
+    return column.columnLabel();
+  }
+
+  if (typeof column.columnLabel === 'string') {
+    return column.columnLabel;
+  }
+
+  if (typeof column.label === 'function') {
+    return column.label();
+  }
+
+  if (typeof column.label === 'string' && column.label) {
+    return column.label;
+  }
+
+  return fallback;
+}
 
 function getSeasonStatistics(episodes: Episode[]) {
   let episodeCount = 0;
@@ -211,7 +242,11 @@ function SeriesDetailsSeason({
       const lastToggled = lastToggledEpisode.current;
       const episodeIds = new Set([episodeId]);
 
-      if (shiftKey && lastToggled) {
+      if (
+        shiftKey &&
+        lastToggled &&
+        items.some((item) => item.id === lastToggled)
+      ) {
         const { lower, upper } = getToggledRange(items, episodeId, lastToggled);
 
         for (let i = lower; i < upper; i++) {
@@ -270,13 +305,30 @@ function SeriesDetailsSeason({
   }, []);
 
   const handleSortPress = useCallback(
-    (sortKey: string, sortDirection?: SortDirection) => {
+    (nextSortKey: string, nextSortDirection?: SortDirection) => {
       setEpisodeSort({
-        sortKey,
-        sortDirection,
+        sortKey: nextSortKey,
+        sortDirection:
+          nextSortDirection ??
+          (nextSortKey === sortKey
+            ? undefined
+            : getDefaultEpisodeSortDirection(nextSortKey)),
       });
     },
-    []
+    [sortKey]
+  );
+
+  const handleResetSortPress = useCallback(() => {
+    resetEpisodeSort();
+  }, []);
+
+  const isCustomSort =
+    sortKey !== DEFAULT_EPISODE_SORT_KEY ||
+    sortDirection !== DEFAULT_EPISODE_SORT_DIRECTION;
+
+  const sortColumnLabel = getColumnLabel(
+    columns.find((column) => column.name === sortKey),
+    sortKey
   );
 
   const handleTableOptionChange = useCallback(
@@ -538,7 +590,38 @@ function SeriesDetailsSeason({
 
       <div>
         {isExpanded ? (
-          <div className={styles.episodes}>
+          <div
+            className={classNames(
+              styles.episodes,
+              isCustomSort && items.length > 0 && styles.episodesSorted
+            )}
+          >
+            {isCustomSort && items.length > 0 ? (
+              <div className={styles.sortBar}>
+                <span className={styles.sortStatus}>
+                  {translate(
+                    sortDirection === sortDirections.ASCENDING
+                      ? 'SortedByColumnAscending'
+                      : 'SortedByColumnDescending',
+                    { column: sortColumnLabel }
+                  )}
+                </span>
+
+                <Button
+                  kind="default"
+                  size="small"
+                  onPress={handleResetSortPress}
+                >
+                  <Icon
+                    className={styles.resetSortIcon}
+                    name={icons.RESTART}
+                    size={12}
+                  />
+                  {translate('ResetEpisodeOrder')}
+                </Button>
+              </div>
+            ) : null}
+
             {items.length ? (
               <Table
                 columns={columns}

@@ -12,11 +12,14 @@ interface EpisodeSelectOptions {
   columns: Column[];
 }
 
+export const DEFAULT_EPISODE_SORT_KEY = 'episodeNumber';
+export const DEFAULT_EPISODE_SORT_DIRECTION: SortDirection = 'descending';
+
 const { useOptions, useOption, setOptions, setOption, setSort } =
   createOptionsStore<EpisodeSelectOptions>('episode_options', () => {
     return {
-      sortKey: 'episodeNumber',
-      sortDirection: 'descending',
+      sortKey: DEFAULT_EPISODE_SORT_KEY,
+      sortDirection: DEFAULT_EPISODE_SORT_DIRECTION,
       columns: [
         {
           name: 'monitored',
@@ -28,6 +31,7 @@ const { useOptions, useOption, setOptions, setOption, setSort } =
         {
           name: 'episodeNumber',
           label: '#',
+          columnLabel: () => translate('EpisodeNumber'),
           isVisible: true,
           isSortable: true,
         },
@@ -65,31 +69,37 @@ const { useOptions, useOption, setOptions, setOption, setSort } =
           name: 'languages',
           label: () => translate('Languages'),
           isVisible: false,
+          isSortable: true,
         },
         {
           name: 'audioInfo',
           label: () => translate('AudioInfo'),
           isVisible: false,
+          isSortable: true,
         },
         {
           name: 'videoCodec',
           label: () => translate('VideoCodec'),
           isVisible: false,
+          isSortable: true,
         },
         {
           name: 'videoDynamicRangeType',
           label: () => translate('VideoDynamicRange'),
           isVisible: false,
+          isSortable: true,
         },
         {
           name: 'audioLanguages',
           label: () => translate('AudioLanguages'),
           isVisible: false,
+          isSortable: true,
         },
         {
           name: 'subtitleLanguages',
           label: () => translate('SubtitleLanguages'),
           isVisible: false,
+          isSortable: true,
         },
         {
           name: 'size',
@@ -101,11 +111,13 @@ const { useOptions, useOption, setOptions, setOption, setSort } =
           name: 'releaseGroup',
           label: () => translate('ReleaseGroup'),
           isVisible: false,
+          isSortable: true,
         },
         {
           name: 'customFormats',
           label: () => translate('Formats'),
           isVisible: false,
+          isSortable: true,
         },
         {
           name: 'customFormatScore',
@@ -125,11 +137,13 @@ const { useOptions, useOption, setOptions, setOption, setSort } =
             title: () => translate('IndexerFlags'),
           }),
           isVisible: false,
+          isSortable: true,
         },
         {
           name: 'status',
           label: () => translate('Status'),
           isVisible: true,
+          isSortable: true,
         },
         {
           name: 'actions',
@@ -147,3 +161,10 @@ export const setEpisodeOptions = setOptions;
 export const useEpisodeOption = useOption;
 export const setEpisodeOption = setOption;
 export const setEpisodeSort = setSort;
+
+export const resetEpisodeSort = () => {
+  setSort({
+    sortKey: DEFAULT_EPISODE_SORT_KEY,
+    sortDirection: DEFAULT_EPISODE_SORT_DIRECTION,
+  });
+};

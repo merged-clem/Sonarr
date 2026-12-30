@@ -1,9 +1,13 @@
 import { keepPreviousData } from '@tanstack/react-query';
-import { useEffect, useMemo } from 'react';
+import { useContext, useEffect, useMemo } from 'react';
+import { useGetEpisodeStatus } from 'Episode/Status/ImportStatusProvider';
+import { EpisodeFileContext } from 'EpisodeFile/EpisodeFileProvider';
 import useApiQuery from 'Helpers/Hooks/useApiQuery';
-import clientSideFilterAndSort from 'Utilities/Filter/clientSideFilterAndSort';
+import useLanguageName from 'Language/useLanguageName';
+import useIndexerFlags from 'Settings/Indexers/useIndexerFlags';
 import Episode from './Episode';
 import { useEpisodeOptions } from './episodeOptionsStore';
+import sortSeasonEpisodes from './sortSeasonEpisodes';
 import { setEpisodeQueryKey } from './useEpisode';
 
 const DEFAULT_EPISODES: Episode[] = [];
@@ -79,18 +83,40 @@ export default useEpisodes;
 export const useSeasonEpisodes = (seriesId: number, seasonNumber: number) => {
   const { data, ...result } = useEpisodes({ seriesId });
   const { sortKey, sortDirection } = useEpisodeOptions();
+  const episodeFiles = useContext(EpisodeFileContext);
+  const getEpisodeStatus = useGetEpisodeStatus();
+  const getLanguageName = useLanguageName();
+  const { data: allIndexerFlags } = useIndexerFlags();
 
-  const seasonEpisodes = useMemo(() => {
-    const { data: seasonEpisodes } = clientSideFilterAndSort(
-      data.filter((episode) => episode.seasonNumber === seasonNumber),
-      {
-        sortKey,
-        sortDirection,
-      }
-    );
+  const episodeFileById = useMemo(
+    () => new Map((episodeFiles ?? []).map((file) => [file.id, file])),
+    [episodeFiles]
+  );
 
-    return seasonEpisodes;
-  }, [data, seasonNumber, sortKey, sortDirection]);
+  const seasonEpisodes = useMemo(
+    () =>
+      sortSeasonEpisodes(
+        data.filter((episode) => episode.seasonNumber === seasonNumber),
+        {
+          sortKey,
+          sortDirection,
+          episodeFileById,
+          getEpisodeStatus,
+          getLanguageName,
+          allIndexerFlags,
+        }
+      ),
+    [
+      data,
+      seasonNumber,
+      sortKey,
+      sortDirection,
+      episodeFileById,
+      getEpisodeStatus,
+      getLanguageName,
+      allIndexerFlags,
+    ]
+  );
 
   return {
     ...result,

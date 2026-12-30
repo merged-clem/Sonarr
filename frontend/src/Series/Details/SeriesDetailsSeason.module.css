@@ -184,6 +184,30 @@
   border-top: 1px solid var(--borderColor);
 }
 
+.episodesSorted {
+  padding-top: 0;
+}
+
+.sortBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--borderColor);
+  background-color: var(--paperWarm);
+  gap: 8px 12px;
+}
+
+.sortStatus {
+  color: var(--inkMuted);
+  font-size: 12px;
+}
+
+.resetSortIcon {
+  flex-shrink: 0;
+}
+
 .collapseButtonContainer {
   display: flex;
   align-items: center;
