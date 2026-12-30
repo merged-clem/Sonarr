@@ -9,7 +9,7 @@ namespace NzbDrone.Core.Tv
 {
     public interface IEpisodeCutoffService
     {
-        PagingSpec<Episode> EpisodesWhereCutoffUnmet(PagingSpec<Episode> pagingSpec, HashSet<int> seriesTags = null, List<int> quality = null, List<int> queuedEpisodeIds = null, bool includeSpecials = false);
+        PagingSpec<Episode> EpisodesWhereCutoffUnmet(PagingSpec<Episode> pagingSpec, HashSet<int> seriesTags = null, List<int> quality = null, EpisodeStatusQuery statusQuery = null, bool includeSpecials = false);
     }
 
     public class EpisodeCutoffService : IEpisodeCutoffService
@@ -23,7 +23,7 @@ namespace NzbDrone.Core.Tv
             _qualityProfileService = qualityProfileService;
         }
 
-        public PagingSpec<Episode> EpisodesWhereCutoffUnmet(PagingSpec<Episode> pagingSpec, HashSet<int> seriesTags = null, List<int> quality = null, List<int> queuedEpisodeIds = null, bool includeSpecials = false)
+        public PagingSpec<Episode> EpisodesWhereCutoffUnmet(PagingSpec<Episode> pagingSpec, HashSet<int> seriesTags = null, List<int> quality = null, EpisodeStatusQuery statusQuery = null, bool includeSpecials = false)
         {
             var qualitiesBelowCutoff = new List<QualitiesBelowCutoff>();
             var profiles = _qualityProfileService.All();
@@ -48,7 +48,7 @@ namespace NzbDrone.Core.Tv
                 return pagingSpec;
             }
 
-            return _episodeRepository.EpisodesWhereCutoffUnmet(pagingSpec, qualitiesBelowCutoff, includeSpecials, seriesTags, quality, queuedEpisodeIds);
+            return _episodeRepository.EpisodesWhereCutoffUnmet(pagingSpec, qualitiesBelowCutoff, includeSpecials, seriesTags, quality, statusQuery);
         }
     }
 }

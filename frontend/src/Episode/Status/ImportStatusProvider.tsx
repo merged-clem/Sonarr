@@ -18,11 +18,13 @@ import useApiQuery from 'Helpers/Hooks/useApiQuery';
 import usePrevious from 'Helpers/Hooks/usePrevious';
 import { HistoryEventType } from 'typings/History';
 import { isCommandExecuting } from 'Utilities/Command';
+import { EpisodeDisplayStatus } from './episodeDisplayStatus';
 import getEpisodeStatus, { EpisodeStatusInfo } from './getEpisodeStatus';
 
 export interface EpisodeLastHistory {
   episodeId: number;
   eventType: HistoryEventType;
+  displayStatus?: EpisodeDisplayStatus;
   date: string;
   sourceTitle?: string;
   downloadClient?: string;

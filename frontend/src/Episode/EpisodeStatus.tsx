@@ -26,9 +26,9 @@ function EpisodeStatus({
     return null;
   }
 
-  const { label, kind, isInQueue } = getEpisodeStatus(episode);
+  const { label, kind, displayStatus } = getEpisodeStatus(episode);
 
-  if (episodeFile && !isInQueue) {
+  if (episodeFile && displayStatus === 'episodeDownloaded') {
     const title = translate('EpisodeDownloaded');
 
     return (

@@ -41,7 +41,7 @@ const toWantedSearchCommandBody = (
     ) {
       body.filter[f.key] = String(value[0]) === 'true';
     } else {
-      // seasonNumbers, seriesTitle, airedAfter and airedBefore
+      // statuses, seasonNumbers, seriesTitle, airedAfter and airedBefore
       body.filter[f.key] = f.value;
     }
   }

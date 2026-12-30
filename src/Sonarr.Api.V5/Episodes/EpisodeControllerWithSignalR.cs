@@ -126,6 +126,7 @@ public abstract class EpisodeControllerWithSignalR : RestControllerWithSignalR<E
         {
             var resource = episode.ToResource();
             resource.Grabbed = true;
+            resource.DisplayStatus = EpisodeDisplayStatus.Downloading;
 
             BroadcastResourceChange(ModelAction.Updated, resource);
         }

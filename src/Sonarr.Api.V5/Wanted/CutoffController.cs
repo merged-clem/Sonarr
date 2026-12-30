@@ -65,11 +65,13 @@ public class CutoffController : EpisodeControllerWithSignalR
             "episodes.airDateUtc",
             SortDirection.Ascending);
 
-        var queuedEpisodeIds = _queueService.GetQueue()
-            .Concat(_pendingReleaseService.GetPendingQueue())
+        var queue = _queueService.GetQueue().Concat(_pendingReleaseService.GetPendingQueue()).ToList();
+        var queuedEpisodeIds = queue
             .SelectMany(q => q.Episodes.Select(e => e.Id))
             .Distinct()
             .ToList();
+
+        var statusQuery = new EpisodeStatusQuery(queue, filter.Statuses);
 
         filter.Apply(pagingSpec, monitored, queuedEpisodeIds);
 
@@ -92,7 +94,7 @@ public class CutoffController : EpisodeControllerWithSignalR
         var includeEpisodeFile = includeSubresources.Contains(CutoffSubresource.EpisodeFile);
         var includeImages = includeSubresources.Contains(CutoffSubresource.Images);
 
-        var resource = pagingSpec.ApplyToPage(spec => _episodeCutoffService.EpisodesWhereCutoffUnmet(spec, seriesTags, quality, queuedEpisodeIds, filter.HasSpecials()), v => MapToResource(v, includeSeries, includeEpisodeFile, includeImages));
+        var resource = pagingSpec.ApplyToPage(spec => _episodeCutoffService.EpisodesWhereCutoffUnmet(spec, seriesTags, quality, statusQuery, filter.HasSpecials()), v => MapToResource(v, includeSeries, includeEpisodeFile, includeImages));
 
         return TypedResults.Ok(resource);
     }

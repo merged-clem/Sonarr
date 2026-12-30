@@ -10,6 +10,10 @@ import TextInput from 'Components/Form/TextInput';
 import Icon from 'Components/Icon';
 import Button from 'Components/Link/Button';
 import ShortcutHint from 'Components/ShortcutHint';
+import {
+  EpisodeDisplayStatus,
+  getDisplayStatusLabel,
+} from 'Episode/Status/episodeDisplayStatus';
 import { CustomFilter, Filter, PropertyFilter } from 'Filters/Filter';
 import useFocusShortcut from 'Helpers/Hooks/useFocusShortcut';
 import { ShortcutKey } from 'Helpers/Hooks/useKeyboardShortcuts';
@@ -161,6 +165,7 @@ interface WantedFilterBarProps {
   activeFilters: PropertyFilter[];
   filters: Filter[];
   customFilters: CustomFilter[];
+  statuses: EpisodeDisplayStatus[];
   showResolutions?: boolean;
   onChange: (change: WantedFilterChange) => void;
 }
@@ -171,6 +176,7 @@ function WantedFilterBar({
   activeFilters,
   filters,
   customFilters,
+  statuses,
   showResolutions = false,
   onChange,
 }: WantedFilterBarProps) {
@@ -252,6 +258,18 @@ function WantedFilterBar({
   return (
     <div className={styles.filterBar}>
       <FilterGroup label={translate('Status')}>
+        {statuses.map((status) => (
+          <FilterChip
+            key={status}
+            label={getDisplayStatusLabel(status)}
+            isActive={!!quickFilters.statuses?.includes(status)}
+            change={{ statuses: toggleItem(quickFilters.statuses, status) }}
+            onPress={setQuickFilters}
+          />
+        ))}
+      </FilterGroup>
+
+      <FilterGroup label={translate('Monitoring')}>
         {MONITORED_MODES.map(({ mode, label }) => (
           <FilterChip
             key={mode}

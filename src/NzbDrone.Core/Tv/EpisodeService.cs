@@ -27,7 +27,7 @@ namespace NzbDrone.Core.Tv
         List<Episode> GetEpisodesBySeason(int seriesId, int seasonNumber);
         List<Episode> GetEpisodesBySceneSeason(int seriesId, int sceneSeasonNumber);
         List<Episode> EpisodesWithFiles(int seriesId);
-        PagingSpec<Episode> EpisodesWithoutFiles(PagingSpec<Episode> pagingSpec, bool includeSpecials, HashSet<int> seriesTags = null, List<int> queuedEpisodeIds = null);
+        PagingSpec<Episode> EpisodesWithoutFiles(PagingSpec<Episode> pagingSpec, bool includeSpecials, HashSet<int> seriesTags = null, EpisodeStatusQuery statusQuery = null);
         List<Episode> GetEpisodesByFileId(int episodeFileId);
         void UpdateEpisode(Episode episode);
         void SetEpisodeMonitored(int episodeId, bool monitored);
@@ -161,9 +161,9 @@ namespace NzbDrone.Core.Tv
             return _episodeRepository.EpisodesWithFiles(seriesId);
         }
 
-        public PagingSpec<Episode> EpisodesWithoutFiles(PagingSpec<Episode> pagingSpec, bool includeSpecials, HashSet<int> seriesTags = null, List<int> queuedEpisodeIds = null)
+        public PagingSpec<Episode> EpisodesWithoutFiles(PagingSpec<Episode> pagingSpec, bool includeSpecials, HashSet<int> seriesTags = null, EpisodeStatusQuery statusQuery = null)
         {
-            return _episodeRepository.EpisodesWithoutFiles(pagingSpec, includeSpecials, seriesTags, queuedEpisodeIds);
+            return _episodeRepository.EpisodesWithoutFiles(pagingSpec, includeSpecials, seriesTags, statusQuery);
         }
 
         public List<Episode> GetEpisodesByFileId(int episodeFileId)

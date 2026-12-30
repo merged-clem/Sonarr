@@ -17,6 +17,9 @@ namespace NzbDrone.Core.Tv
         public List<int> SeasonNumbers { get; set; } = [];
         public string SeriesTitle { get; set; }
 
+        // Applied by the repository, the status comes from more than the episode. See EpisodeStatusQuery.
+        public List<EpisodeDisplayStatus> Statuses { get; set; } = [];
+
         // Inclusive
         public DateTime? AiredAfter { get; set; }
 
