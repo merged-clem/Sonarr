@@ -14,6 +14,9 @@ import DownloadProtocol from 'DownloadClient/DownloadProtocol';
 import EpisodeFormats from 'Episode/EpisodeFormats';
 import EpisodeLanguages from 'Episode/EpisodeLanguages';
 import EpisodeQuality from 'Episode/EpisodeQuality';
+import { EpisodeDisplayStatus } from 'Episode/Status/episodeDisplayStatus';
+import getQueueItemStatus from 'Episode/Status/getQueueItemStatus';
+import StatusReasonsRow from 'Episode/Status/StatusReasonsRow';
 import { useEpisodesWithIds } from 'Episode/useEpisode';
 import { icons, kinds, tooltipPositions } from 'Helpers/Props';
 import InteractiveImportModal from 'InteractiveImport/InteractiveImportModal';
@@ -37,7 +40,6 @@ import formatCustomFormatScore from 'Utilities/Number/formatCustomFormatScore';
 import translate from 'Utilities/String/translate';
 import EpisodeCellContent from './EpisodeCellContent';
 import EpisodeTitleCellContent from './EpisodeTitleCellContent';
-import getQueueReason from './getQueueReason';
 import QueueStatusCell from './QueueStatusCell';
 import RemoveQueueItemModal from './RemoveQueueItemModal';
 import TimeLeftCell from './TimeLeftCell';
@@ -51,6 +53,7 @@ interface QueueRowProps {
   downloadId: string;
   title: string;
   status: string;
+  displayStatus: EpisodeDisplayStatus;
   trackedDownloadStatus?: QueueTrackedDownloadStatus;
   trackedDownloadState?: QueueTrackedDownloadState;
   statusMessages?: StatusMessage[];
@@ -73,7 +76,6 @@ interface QueueRowProps {
   sizeLeft: number;
   isRemoving?: boolean;
   columns: Column[];
-  showReason: boolean;
   onQueueRowModalOpenOrClose: (isOpen: boolean) => void;
 }
 
@@ -85,6 +87,7 @@ function QueueRow(props: QueueRowProps) {
     downloadId,
     title,
     status,
+    displayStatus,
     trackedDownloadStatus,
     trackedDownloadState,
     statusMessages,
@@ -106,7 +109,6 @@ function QueueRow(props: QueueRowProps) {
     size,
     sizeLeft,
     columns,
-    showReason,
     onQueueRowModalOpenOrClose,
   } = props;
 
@@ -170,16 +172,17 @@ function QueueRow(props: QueueRowProps) {
     [toggleSelected]
   );
 
-  const reason = showReason
-    ? getQueueReason({
-        sourceTitle: title,
-        status,
-        trackedDownloadStatus,
-        trackedDownloadState,
-        statusMessages,
-        errorMessage,
-      })
-    : null;
+  const queueStatus = getQueueItemStatus({
+    title,
+    status,
+    displayStatus,
+    trackedDownloadStatus,
+    trackedDownloadState,
+    statusMessages,
+    errorMessage,
+    size,
+    sizeLeft,
+  });
 
   const progress = 100 - (sizeLeft / size) * 100;
   const showInteractiveImport =
@@ -192,7 +195,7 @@ function QueueRow(props: QueueRowProps) {
   const grabLabel = translate('GrabWithTitle', { title });
   const removeFromQueueLabel = translate('RemoveFromQueueWithTitle', { title });
 
-  return (
+  const row = (
     <TableRow>
       <TableSelectCell
         id={id}
@@ -211,12 +214,8 @@ function QueueRow(props: QueueRowProps) {
           return (
             <QueueStatusCell
               key={name}
-              sourceTitle={title}
-              status={status}
-              trackedDownloadStatus={trackedDownloadStatus}
-              trackedDownloadState={trackedDownloadState}
-              statusMessages={statusMessages}
-              errorMessage={errorMessage}
+              label={queueStatus.label}
+              kind={queueStatus.kind}
             />
           );
         }
@@ -233,8 +232,6 @@ function QueueRow(props: QueueRowProps) {
               ) : (
                 <span className={styles.unmatchedTitle}>{title}</span>
               )}
-
-              {reason ? <div className={styles.reason}>{reason}</div> : null}
             </TableRowCell>
           );
         }
@@ -254,7 +251,7 @@ function QueueRow(props: QueueRowProps) {
 
         if (name === 'episodes.title') {
           return (
-            <TableRowCell key={name}>
+            <TableRowCell key={name} className={styles.episodeTitle}>
               <EpisodeTitleCellContent
                 episodes={episodes}
                 isMultiSeason={seasons.length > 1}
@@ -470,6 +467,28 @@ function QueueRow(props: QueueRowProps) {
         onModalClose={handleRemoveQueueItemModalClose}
       />
     </TableRow>
+  );
+
+  return (
+    <>
+      {row}
+
+      {queueStatus.messages.length ? (
+        <StatusReasonsRow
+          reasons={[
+            {
+              key: `queue-${id}`,
+              label: '',
+              messages: queueStatus.messages,
+              isProblem: queueStatus.isProblem,
+            },
+          ]}
+          columns={columns}
+          hasSelectColumn={true}
+          collapsedCount={3}
+        />
+      ) : null}
+    </>
   );
 }
 

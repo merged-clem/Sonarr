@@ -1,10 +1,9 @@
 import React from 'react';
 import Column from 'Components/Table/Column';
-import TableRow from 'Components/Table/TableRow';
 import useEpisode, { EpisodeEntity } from 'Episode/useEpisode';
 import { useGetEpisodeStatus } from './ImportStatusProvider';
-import StatusReasons, { PackReference } from './StatusReasons';
-import styles from './EpisodeStatusReasonsRow.module.css';
+import { PackReference } from './StatusReasons';
+import StatusReasonsRow from './StatusReasonsRow';
 
 interface EpisodeStatusReasonsRowProps {
   episodeId: number;
@@ -14,7 +13,6 @@ interface EpisodeStatusReasonsRowProps {
   packReference?: PackReference;
 }
 
-// Full width row below the episode, reasons are too long for the status column
 function EpisodeStatusReasonsRow({
   episodeId,
   episodeEntity = 'episodes',
@@ -24,26 +22,14 @@ function EpisodeStatusReasonsRow({
 }: EpisodeStatusReasonsRowProps) {
   const episode = useEpisode(episodeId, episodeEntity);
   const getEpisodeStatus = useGetEpisodeStatus();
-  const reasons = episode ? getEpisodeStatus(episode).reasons : [];
-
-  if (!reasons.length) {
-    return null;
-  }
-
-  const columnCount =
-    columns.filter((column) => column.isVisible).length +
-    (hasSelectColumn ? 1 : 0);
 
   return (
-    <TableRow>
-      <td className={styles.cell} colSpan={columnCount}>
-        <StatusReasons
-          className={styles.reasons}
-          reasons={reasons}
-          packReference={packReference}
-        />
-      </td>
-    </TableRow>
+    <StatusReasonsRow
+      reasons={episode ? getEpisodeStatus(episode).reasons : []}
+      columns={columns}
+      hasSelectColumn={hasSelectColumn}
+      packReference={packReference}
+    />
   );
 }
 

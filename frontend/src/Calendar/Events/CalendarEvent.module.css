@@ -94,6 +94,19 @@
   pointer-events: all;
 }
 
+.queueStatus {
+  margin-top: 4px;
+
+  /* Columns of the grid are too narrow for some statuses on one line */
+  & > span {
+    margin: 0 0 2px;
+    text-align: left;
+    white-space: normal;
+    letter-spacing: normal;
+    line-height: 1.3;
+  }
+}
+
 .airTime {
   margin-top: 3px;
   color: var(--inkMuted);

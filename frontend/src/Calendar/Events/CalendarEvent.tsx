@@ -9,6 +9,7 @@ import Link from 'Components/Link/Link';
 import EpisodeDetailsModal from 'Episode/EpisodeDetailsModal';
 import episodeEntities from 'Episode/episodeEntities';
 import getFinaleTypeName from 'Episode/getFinaleTypeName';
+import { hasQueueProgress } from 'Episode/Status/getQueueItemStatus';
 import { useEpisodeFile } from 'EpisodeFile/EpisodeFileProvider';
 import { icons, kinds } from 'Helpers/Props';
 import { useSingleSeries } from 'Series/useSeries';
@@ -89,6 +90,8 @@ function CalendarEvent(props: CalendarEventProps) {
 
   const startTime = moment(airDateUtc);
   const endTime = moment(airDateUtc).add(series.runtime, 'minutes');
+  // Anything more than a progress bar is shown in words below the episode
+  const isQueueProgress = !!queueItem && hasQueueProgress(queueItem);
   const isDownloading = !!(queueItem || grabbed);
   const isMonitored = series.monitored && monitored;
   const statusStyle = getStatusStyle(
@@ -150,7 +153,7 @@ function CalendarEvent(props: CalendarEventProps) {
               />
             ) : null}
 
-            {queueItem ? (
+            {queueItem && isQueueProgress ? (
               <span className={styles.statusIcon}>
                 <CalendarEventQueueDetails {...queueItem} />
               </span>
@@ -233,6 +236,12 @@ function CalendarEvent(props: CalendarEventProps) {
             includeMinuteZero: true,
           })}
         </div>
+
+        {queueItem && !isQueueProgress ? (
+          <div className={styles.queueStatus}>
+            <CalendarEventQueueDetails {...queueItem} />
+          </div>
+        ) : null}
       </div>
 
       <EpisodeDetailsModal

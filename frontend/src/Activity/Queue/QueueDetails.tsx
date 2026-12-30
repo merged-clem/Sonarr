@@ -1,7 +1,9 @@
 import React from 'react';
 import Icon from 'Components/Icon';
 import Popover from 'Components/Tooltip/Popover';
-import { icons, tooltipPositions } from 'Helpers/Props';
+import { EpisodeDisplayStatus } from 'Episode/Status/episodeDisplayStatus';
+import { hasQueueProgress } from 'Episode/Status/getQueueItemStatus';
+import { icons } from 'Helpers/Props';
 import {
   QueueTrackedDownloadState,
   QueueTrackedDownloadStatus,
@@ -17,6 +19,7 @@ interface QueueDetailsProps {
   sizeLeft: number;
   estimatedCompletionTime?: string;
   status: string;
+  displayStatus: EpisodeDisplayStatus;
   trackedDownloadState?: QueueTrackedDownloadState;
   trackedDownloadStatus?: QueueTrackedDownloadStatus;
   statusMessages?: StatusMessage[];
@@ -30,6 +33,7 @@ function QueueDetails(props: QueueDetailsProps) {
     size,
     sizeLeft,
     status,
+    displayStatus,
     trackedDownloadState = 'downloading',
     trackedDownloadStatus = 'ok',
     statusMessages,
@@ -38,12 +42,9 @@ function QueueDetails(props: QueueDetailsProps) {
   } = props;
 
   const progress = 100 - (sizeLeft / size) * 100;
-  const isDownloading = status === 'downloading';
   const isPaused = status === 'paused';
-  const hasWarning = trackedDownloadStatus === 'warning';
-  const hasError = trackedDownloadStatus === 'error';
 
-  if ((isDownloading || isPaused) && !hasWarning && !hasError) {
+  if (hasQueueProgress({ status, trackedDownloadStatus })) {
     const state = isPaused ? translate('Paused') : translate('Downloading');
 
     if (progress < 5) {
@@ -69,13 +70,17 @@ function QueueDetails(props: QueueDetailsProps) {
 
   return (
     <QueueStatus
-      sourceTitle={title}
-      status={status}
-      trackedDownloadStatus={trackedDownloadStatus}
-      trackedDownloadState={trackedDownloadState}
-      statusMessages={statusMessages}
-      errorMessage={errorMessage}
-      position={tooltipPositions.LEFT}
+      item={{
+        title,
+        status,
+        displayStatus,
+        trackedDownloadStatus,
+        trackedDownloadState,
+        statusMessages,
+        errorMessage,
+        size,
+        sizeLeft,
+      }}
     />
   );
 }

@@ -403,7 +403,6 @@ function QueueContent() {
                     <QueueRow
                       key={item.id}
                       columns={columns}
-                      showReason={!!statusGroup}
                       {...item}
                       onQueueRowModalOpenOrClose={
                         handleQueueRowModalOpenOrClose

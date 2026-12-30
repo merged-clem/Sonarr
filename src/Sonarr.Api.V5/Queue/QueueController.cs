@@ -14,6 +14,7 @@ using NzbDrone.Core.Languages;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.Profiles.Qualities;
 using NzbDrone.Core.Queue;
+using NzbDrone.Core.Tv;
 using NzbDrone.SignalR;
 using Sonarr.Http;
 using Sonarr.Http.Extensions;
@@ -302,7 +303,8 @@ namespace Sonarr.Api.V5.Queue
             switch (pagingSpec.SortKey)
             {
                 case "status":
-                    return q => q.Status.ToString();
+                    // By the words that are shown, in the same order as Missing and Cutoff Unmet
+                    return q => EpisodeStatusQuery.FromQueue(q);
                 case "series.sortTitle":
                     return q => q.Series?.SortTitle ?? q.Title;
                 case "title":

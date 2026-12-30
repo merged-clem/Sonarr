@@ -30,6 +30,14 @@
   margin-top: 6px;
 }
 
+.toggle {
+  composes: link from 'Components/Link/Link.module.css';
+
+  display: block;
+  margin-top: 4px;
+  color: var(--linkColor);
+}
+
 .prefix,
 .label,
 .date {

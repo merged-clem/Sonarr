@@ -1,6 +1,7 @@
 import React from 'react';
 import QueueDetails from 'Activity/Queue/QueueDetails';
 import CircularProgressBar from 'Components/CircularProgressBar';
+import { EpisodeDisplayStatus } from 'Episode/Status/episodeDisplayStatus';
 import {
   QueueTrackedDownloadState,
   QueueTrackedDownloadStatus,
@@ -13,6 +14,7 @@ interface CalendarEventQueueDetailsProps {
   sizeLeft: number;
   estimatedCompletionTime?: string;
   status: string;
+  displayStatus: EpisodeDisplayStatus;
   trackedDownloadState: QueueTrackedDownloadState;
   trackedDownloadStatus: QueueTrackedDownloadStatus;
   statusMessages?: StatusMessage[];
@@ -25,6 +27,7 @@ function CalendarEventQueueDetails({
   sizeLeft,
   estimatedCompletionTime,
   status,
+  displayStatus,
   trackedDownloadState,
   trackedDownloadStatus,
   statusMessages,
@@ -39,6 +42,7 @@ function CalendarEventQueueDetails({
       sizeLeft={sizeLeft}
       estimatedCompletionTime={estimatedCompletionTime}
       status={status}
+      displayStatus={displayStatus}
       trackedDownloadState={trackedDownloadState}
       trackedDownloadStatus={trackedDownloadStatus}
       statusMessages={statusMessages}

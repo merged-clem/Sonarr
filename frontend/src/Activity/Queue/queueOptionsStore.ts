@@ -28,7 +28,7 @@ const { useOptions, useOption, setOptions, setOption, setSort } =
       columns: [
         {
           name: 'status',
-          label: '',
+          label: () => translate('Status'),
           columnLabel: () => translate('Status'),
           isSortable: true,
           isVisible: true,

@@ -2,6 +2,21 @@ import Queue, { StatusMessage } from 'typings/Queue';
 import translate from 'Utilities/String/translate';
 import { getDisplayStatusLabel, StatusKind } from './episodeDisplayStatus';
 
+// The API leaves out what a download doesn't have
+export type QueueStatusSource = Pick<
+  Queue,
+  'title' | 'status' | 'displayStatus' | 'size' | 'sizeLeft'
+> &
+  Partial<
+    Pick<
+      Queue,
+      | 'trackedDownloadState'
+      | 'trackedDownloadStatus'
+      | 'statusMessages'
+      | 'errorMessage'
+    >
+  >;
+
 export interface QueueItemStatus {
   label: string;
   kind: StatusKind;
@@ -9,7 +24,7 @@ export interface QueueItemStatus {
   messages: StatusMessage[];
 }
 
-function getLabel({ displayStatus, size, sizeLeft }: Queue) {
+function getLabel({ displayStatus, size, sizeLeft }: QueueStatusSource) {
   const label = getDisplayStatusLabel(displayStatus);
 
   return displayStatus === 'downloading' && size > 0
@@ -17,12 +32,10 @@ function getLabel({ displayStatus, size, sizeLeft }: Queue) {
     : label;
 }
 
-function getMessages({
-  title,
-  status,
-  errorMessage,
-  statusMessages = [],
-}: Queue): StatusMessage[] {
+function getMessages(
+  { title, status, errorMessage, statusMessages = [] }: QueueStatusSource,
+  isProblem: boolean
+): StatusMessage[] {
   const messages: StatusMessage[] = [];
 
   if (status === 'downloadClientUnavailable') {
@@ -32,7 +45,12 @@ function getMessages({
     });
   }
 
-  if (errorMessage) {
+  // Some clients also set a message on completed downloads that are fine, so it
+  // only explains a completed download when nothing else does
+  if (
+    errorMessage &&
+    (status !== 'completed' || (isProblem && !statusMessages.length))
+  ) {
     messages.push({ title: '', messages: [errorMessage] });
   }
 
@@ -51,7 +69,7 @@ function getMessages({
   return messages;
 }
 
-function getQueueItemStatus(item: Queue): QueueItemStatus {
+function getQueueItemStatus(item: QueueStatusSource): QueueItemStatus {
   const { status, trackedDownloadState, trackedDownloadStatus } = item;
 
   const hasError =
@@ -67,7 +85,7 @@ function getQueueItemStatus(item: Queue): QueueItemStatus {
     status === 'downloadClientUnavailable';
 
   const isProblem = hasError || hasWarning;
-  const messages = getMessages(item);
+  const messages = getMessages(item, isProblem);
 
   if (isProblem && !messages.length) {
     messages.push({
@@ -97,6 +115,35 @@ function getQueueItemStatus(item: Queue): QueueItemStatus {
     kind,
     isProblem,
     messages,
+  };
+}
+
+// Downloads that are only progressing can be shown as a progress bar
+export function hasQueueProgress({
+  status,
+  trackedDownloadStatus = 'ok',
+}: Pick<QueueStatusSource, 'status' | 'trackedDownloadStatus'>) {
+  return (
+    (status === 'downloading' || status === 'paused') &&
+    trackedDownloadStatus === 'ok'
+  );
+}
+
+// The one line to show where there is no room for all of the messages
+export function getQueueSummary(messages: StatusMessage[]) {
+  // A message about the download as a whole says more than one about a file in it
+  const first = messages.find(({ title }) => !title) ?? messages[0];
+
+  if (!first) {
+    return undefined;
+  }
+
+  const [line] = first.messages;
+  const count = messages.reduce((total, m) => total + m.messages.length, 0);
+
+  return {
+    text: first.title ? `${first.title}: ${line}` : line,
+    moreCount: count - 1,
   };
 }
 

@@ -12,6 +12,7 @@ import Link from 'Components/Link/Link';
 import EpisodeDetailsModal from 'Episode/EpisodeDetailsModal';
 import episodeEntities from 'Episode/episodeEntities';
 import getFinaleTypeName from 'Episode/getFinaleTypeName';
+import { hasQueueProgress } from 'Episode/Status/getQueueItemStatus';
 import { useGetEpisodeStatus } from 'Episode/Status/ImportStatusProvider';
 import { useEpisodeFile } from 'EpisodeFile/EpisodeFileProvider';
 import { icons, kinds } from 'Helpers/Props';
@@ -152,7 +153,8 @@ function AgendaEvent(props: CalendarItem) {
             />
           ) : null}
 
-          {queueItem ? (
+          {/* Anything else is said by the status and the reasons below it */}
+          {queueItem && hasQueueProgress(queueItem) ? (
             <span className={styles.statusIcon}>
               <CalendarEventQueueDetails {...queueItem} />
             </span>

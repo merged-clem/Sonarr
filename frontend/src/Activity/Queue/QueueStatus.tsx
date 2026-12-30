@@ -1,61 +1,29 @@
 import React from 'react';
-import Icon from 'Components/Icon';
-import Popover from 'Components/Tooltip/Popover';
-import { TooltipPosition } from 'Helpers/Props/tooltipPositions';
-import {
-  QueueTrackedDownloadState,
-  QueueTrackedDownloadStatus,
-  StatusMessage,
-} from 'typings/Queue';
-import getQueueStatus from './getQueueStatus';
-import QueueStatusMessages from './QueueStatusMessages';
+import Label from 'Components/Label';
+import getQueueItemStatus, {
+  getQueueSummary,
+  QueueStatusSource,
+} from 'Episode/Status/getQueueItemStatus';
+import translate from 'Utilities/String/translate';
+import styles from './QueueStatus.module.css';
 
-interface QueueStatusProps {
-  sourceTitle: string;
-  status: string;
-  trackedDownloadStatus?: QueueTrackedDownloadStatus;
-  trackedDownloadState?: QueueTrackedDownloadState;
-  statusMessages?: StatusMessage[];
-  errorMessage?: string;
-  position: TooltipPosition;
-  canFlip?: boolean;
-}
-
-function QueueStatus(props: QueueStatusProps) {
-  const {
-    sourceTitle,
-    status,
-    trackedDownloadStatus,
-    trackedDownloadState,
-    statusMessages = [],
-    errorMessage,
-    position,
-    canFlip = false,
-  } = props;
-
-  const { iconName, iconKind, title, hasWarning, hasError } = getQueueStatus({
-    sourceTitle,
-    status,
-    trackedDownloadStatus,
-    trackedDownloadState,
-    errorMessage,
-  });
+// Status in words for places without room for all of the reasons
+function QueueStatus({ item }: { item: QueueStatusSource }) {
+  const { label, kind, isProblem, messages } = getQueueItemStatus(item);
+  const summary = isProblem ? getQueueSummary(messages) : undefined;
 
   return (
-    <Popover
-      anchor={<Icon name={iconName} kind={iconKind} />}
-      accessibleLabel={title}
-      title={title}
-      body={
-        hasWarning || hasError ? (
-          <QueueStatusMessages statusMessages={statusMessages} />
-        ) : (
-          sourceTitle
-        )
-      }
-      position={position}
-      canFlip={canFlip}
-    />
+    <>
+      <Label kind={kind}>{label}</Label>
+
+      {summary ? <div className={styles.reason}>{summary.text}</div> : null}
+
+      {summary?.moreCount ? (
+        <div className={styles.more}>
+          {translate('ShowMoreCount', { count: summary.moreCount })}
+        </div>
+      ) : null}
+    </>
   );
 }
 

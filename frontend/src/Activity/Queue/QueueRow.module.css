@@ -4,6 +4,12 @@
   min-width: 200px;
 }
 
+.episodeTitle {
+  composes: cell from 'Components/Table/Cells/TableRowCell.module.css';
+
+  min-width: 130px;
+}
+
 .quality {
   composes: cell from 'Components/Table/Cells/TableRowCell.module.css';
 
@@ -34,21 +40,6 @@
   width: 70px;
   text-align: right;
   white-space: nowrap;
-}
-
-.reason {
-  /* stylelint-disable-next-line value-no-vendor-prefix -- required for -webkit-line-clamp */
-  display: -webkit-box;
-  overflow: hidden;
-
-  margin-top: 4px;
-  max-width: 360px;
-  color: var(--inkSoft);
-  white-space: normal;
-  font-size: 12px;
-  -webkit-line-clamp: 4;
-  -webkit-box-orient: vertical;
-  overflow-wrap: anywhere;
 }
 
 .unmatchedTitle {
