@@ -26,6 +26,14 @@ import {
 import { CheckInputChanged } from 'typings/inputs';
 import getErrorMessage from 'Utilities/Object/getErrorMessage';
 import translate from 'Utilities/String/translate';
+import IndexerTestProgress from '../../Testing/IndexerTestProgress';
+import {
+  getLastResult,
+  useIndexerTestActions,
+  useIsIndexerTestRunning,
+  useLastIndexerTestResults,
+} from '../../Testing/useIndexerTests';
+import FailDownloadsModal from '../FailDownloadsModal';
 import ManageIndexersEditModal from './Edit/ManageIndexersEditModal';
 import ManageIndexersModalRow from './ManageIndexersModalRow';
 import TagsModal from './Tags/TagsModal';
@@ -90,6 +98,18 @@ const COLUMNS: Column[] = [
     isSortable: true,
     isVisible: true,
   },
+  {
+    name: 'lastTest',
+    label: () => translate('IndexerLastTest'),
+    isSortable: false,
+    isVisible: true,
+  },
+  {
+    name: 'failDownloads',
+    label: () => translate('IndexerFailDownloadsSetting'),
+    isSortable: false,
+    isVisible: true,
+  },
 ];
 
 interface ManageIndexersModalContentProps {
@@ -118,6 +138,12 @@ function ManageIndexersModalContentInner(
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isTagsModalOpen, setIsTagsModalOpen] = useState(false);
   const [isSavingTags, setIsSavingTags] = useState(false);
+  const [isFailDownloadsModalOpen, setIsFailDownloadsModalOpen] =
+    useState(false);
+
+  const results = useLastIndexerTestResults();
+  const { testIndexers } = useIndexerTestActions();
+  const isTestRunning = useIsIndexerTestRunning();
 
   const {
     allSelected,
@@ -188,6 +214,30 @@ function ManageIndexersModalContentInner(
     [getSelectedIds, bulkEditIndexers]
   );
 
+  const onTestPress = useCallback(() => {
+    const ids = new Set(getSelectedIds());
+
+    testIndexers(data.filter((indexer) => ids.has(indexer.id)));
+  }, [data, getSelectedIds, testIndexers]);
+
+  const onFailDownloadsPress = useCallback(() => {
+    setIsFailDownloadsModalOpen(true);
+  }, []);
+
+  const onFailDownloadsModalClose = useCallback(() => {
+    setIsFailDownloadsModalOpen(false);
+  }, []);
+
+  const onFailDownloadsSave = useCallback(
+    (failDownloads: number[]) => {
+      bulkEditIndexers({
+        ids: getSelectedIds(),
+        failDownloads,
+      });
+    },
+    [getSelectedIds, bulkEditIndexers]
+  );
+
   const onSelectAllChange = useCallback(
     ({ value }: CheckInputChanged) => {
       if (value) {
@@ -209,6 +259,8 @@ function ManageIndexersModalContentInner(
         {isFetching ? <LoadingIndicator /> : null}
 
         {error ? <div>{errorMessage}</div> : null}
+
+        <IndexerTestProgress />
 
         {isFetched && !error && !data.length ? (
           <p className={styles.filteredMessage}>
@@ -235,6 +287,8 @@ function ManageIndexersModalContentInner(
                     key={item.id}
                     {...item}
                     columns={COLUMNS}
+                    indexer={item}
+                    lastResult={getLastResult(results, item)}
                   />
                 );
               })}
@@ -269,6 +323,17 @@ function ManageIndexersModalContentInner(
           >
             {translate('SetTags')}
           </SpinnerButton>
+
+          <Button isDisabled={!anySelected} onPress={onFailDownloadsPress}>
+            {translate('SetFailDownloads')}
+          </Button>
+
+          <Button
+            isDisabled={!anySelected || isTestRunning}
+            onPress={onTestPress}
+          >
+            {translate('Test')}
+          </Button>
         </div>
 
         <Button onPress={onModalClose}>{translate('Close')}</Button>
@@ -279,6 +344,13 @@ function ManageIndexersModalContentInner(
         indexerIds={selectedIds}
         onModalClose={onEditModalClose}
         onSavePress={onSavePress}
+      />
+
+      <FailDownloadsModal
+        isOpen={isFailDownloadsModalOpen}
+        count={selectedIds.length}
+        onSave={onFailDownloadsSave}
+        onModalClose={onFailDownloadsModalClose}
       />
 
       <TagsModal

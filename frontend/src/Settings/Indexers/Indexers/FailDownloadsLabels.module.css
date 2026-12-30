@@ -1,0 +1,10 @@
+.labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.muted {
+  color: var(--inkMuted);
+  font-size: 12px;
+}

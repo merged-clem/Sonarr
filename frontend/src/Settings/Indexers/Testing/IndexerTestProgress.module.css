@@ -1,0 +1,56 @@
+.progress {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 20px;
+  padding: 14px 16px;
+  border: 1px solid var(--borderColor);
+  border-radius: 8px;
+  background-color: var(--cardBackgroundColor);
+  font-size: 13px;
+  gap: 8px;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.elapsed,
+.detail {
+  color: var(--inkMuted);
+  font-variant-numeric: tabular-nums;
+}
+
+.counts {
+  display: flex;
+  flex-wrap: wrap;
+  font-variant-numeric: tabular-nums;
+  gap: 14px;
+}
+
+.passed {
+  color: var(--successColor);
+}
+
+.warning,
+.error {
+  color: var(--warningColor);
+}
+
+.failed {
+  color: var(--dangerColor);
+}
+
+.testing,
+.waiting,
+.cancelled {
+  color: var(--inkMuted);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

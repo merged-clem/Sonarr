@@ -1,0 +1,44 @@
+.name,
+.usedFor,
+.sonarrStatus,
+.failDownloads {
+  composes: cell from 'Components/Table/Cells/TableRowCell.module.css';
+}
+
+.priority,
+.actions {
+  composes: cell from 'Components/Table/Cells/TableRowCell.module.css';
+
+  width: 1%;
+  white-space: nowrap;
+}
+
+.name {
+  min-width: 170px;
+  overflow-wrap: anywhere;
+}
+
+.nameLink {
+  composes: link from 'Components/Link/Link.module.css';
+
+  display: block;
+  margin-bottom: 4px;
+  text-align: left;
+  font-weight: 600;
+}
+
+.labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.sonarrStatus {
+  min-width: 130px;
+  font-size: 13px;
+}
+
+.muted {
+  color: var(--inkMuted);
+  font-size: 12px;
+}

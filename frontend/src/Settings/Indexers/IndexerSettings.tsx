@@ -5,7 +5,6 @@ import { OverflowDivider } from 'Components/Page/Toolbar/Overflow';
 import PageToolbarSeparator from 'Components/Page/Toolbar/PageToolbarSeparator';
 import ToolbarItem from 'Components/Page/Toolbar/ToolbarItem';
 import SectionHeading from 'Components/SectionHeading';
-import StatusIndicator from 'Components/StatusIndicator';
 import { icons } from 'Helpers/Props';
 import settingsStyles from 'Settings/Settings.module.css';
 import SettingsPage from 'Settings/SettingsPage';
@@ -17,15 +16,24 @@ import translate from 'Utilities/String/translate';
 import Indexers from './Indexers/Indexers';
 import ManageIndexersModal from './Indexers/Manage/ManageIndexersModal';
 import IndexerOptions from './Options/IndexerOptions';
-import { useTestAllIndexers } from './useIndexers';
+import {
+  useIndexerTestActions,
+  useIsIndexerTestRunning,
+} from './Testing/useIndexerTests';
+import { useIndexersData } from './useIndexers';
 
 function IndexerSettings() {
-  const {
-    isTestingAllIndexers,
-    testAllIndexers,
-    testAllResults,
-    testAllError,
-  } = useTestAllIndexers();
+  const indexers = useIndexersData();
+  const { testIndexers } = useIndexerTestActions();
+  const isTestingIndexers = useIsIndexerTestRunning();
+
+  // The same set the server's "test all" covers
+  const enabledIndexers = indexers.filter(
+    (indexer) =>
+      indexer.enableRss ||
+      indexer.enableAutomaticSearch ||
+      indexer.enableInteractiveSearch
+  );
 
   const saveOptions = useRef<() => void>();
 
@@ -59,18 +67,8 @@ function IndexerSettings() {
   }, []);
 
   const handleTestAllIndexersPress = useCallback(() => {
-    testAllIndexers();
-  }, [testAllIndexers]);
-
-  let testStatusLabel: string | undefined = undefined;
-
-  if (isTestingAllIndexers) {
-    testStatusLabel = translate('TestingAllIndexers');
-  } else if (testAllResults) {
-    testStatusLabel = translate('IndexerTestAllCompleted');
-  } else if (testAllError) {
-    testStatusLabel = translate('IndexerTestAllFailed');
-  }
+    testIndexers(enabledIndexers);
+  }, [enabledIndexers, testIndexers]);
 
   return (
     <SettingsPage
@@ -89,7 +87,8 @@ function IndexerSettings() {
             groupId="extras"
             label={translate('TestAllIndexers')}
             iconName={icons.TEST}
-            isSpinning={isTestingAllIndexers}
+            isSpinning={isTestingIndexers}
+            isDisabled={isTestingIndexers || !enabledIndexers.length}
             onPress={handleTestAllIndexersPress}
           />
 
@@ -106,16 +105,6 @@ function IndexerSettings() {
       onSavePress={handleSavePress}
     >
       <PageContentBody>
-        {testStatusLabel ? (
-          <StatusIndicator
-            label={testStatusLabel}
-            role={testAllError ? 'alert' : 'status'}
-            aria-atomic={true}
-          >
-            <span />
-          </StatusIndicator>
-        ) : null}
-
         <div className={settingsStyles.section}>
           <PageHeading
             scope={translate('Settings')}
@@ -128,7 +117,7 @@ function IndexerSettings() {
               description={translate('IndexersSectionDescription')}
             />
 
-            <Indexers testResults={testAllResults} />
+            <Indexers />
           </div>
 
           <IndexerOptions

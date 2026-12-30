@@ -1,0 +1,48 @@
+.result {
+  display: flex;
+  flex-direction: column;
+  min-width: 240px;
+  gap: 4px;
+}
+
+/* The manage modal has many more columns to fit */
+.compactResult {
+  composes: result;
+
+  min-width: 200px;
+}
+
+.summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.muted {
+  color: var(--inkMuted);
+  white-space: nowrap;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.failure {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hint {
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.message {
+  overflow-y: auto;
+  /* Five whole lines, so long errors scroll without cutting a line in half */
+  max-height: 7em;
+  color: var(--inkMuted);
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}

@@ -3,7 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using System.Xml;
+using System.Xml.Linq;
 using FluentValidation.Results;
 using NLog;
 using NzbDrone.Common.Extensions;
@@ -22,6 +25,8 @@ namespace NzbDrone.Core.Indexers
         where TSettings : IIndexerSettings, new()
     {
         protected const int MaxNumResultsPerQuery = 1000;
+
+        private static readonly Regex HtmlTitleRegex = new(@"<title[^>]*>(?<title>[^<]{1,100})</title>", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
         protected readonly IHttpClient _httpClient;
 
@@ -432,17 +437,20 @@ namespace NzbDrone.Core.Indexers
                 }
 
                 _logger.Warn(ex, "Unable to connect to indexer");
+
+                var exceptionMessage = DescribeHttpError(ex);
+
                 if (ex.Response.HasHttpServerError)
                 {
-                    return new ValidationFailure(string.Empty, _localizationService.GetLocalizedString("IndexerValidationUnableToConnectServerUnavailable", new Dictionary<string, object> { { "exceptionMessage", ex.Message } }));
+                    return new ValidationFailure(string.Empty, _localizationService.GetLocalizedString("IndexerValidationUnableToConnectServerUnavailable", new Dictionary<string, object> { { "exceptionMessage", exceptionMessage } }));
                 }
 
                 if (ex.Response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Unauthorized)
                 {
-                    return new ValidationFailure(string.Empty, _localizationService.GetLocalizedString("IndexerValidationUnableToConnectInvalidCredentials", new Dictionary<string, object> { { "exceptionMessage", ex.Message } }));
+                    return new ValidationFailure(string.Empty, _localizationService.GetLocalizedString("IndexerValidationUnableToConnectInvalidCredentials", new Dictionary<string, object> { { "exceptionMessage", exceptionMessage } }));
                 }
 
-                return new ValidationFailure(string.Empty, _localizationService.GetLocalizedString("IndexerValidationUnableToConnect", new Dictionary<string, object> { { "exceptionMessage", ex.Message } }));
+                return new ValidationFailure(string.Empty, _localizationService.GetLocalizedString("IndexerValidationUnableToConnect", new Dictionary<string, object> { { "exceptionMessage", exceptionMessage } }));
             }
             catch (HttpRequestException ex)
             {
@@ -470,6 +478,15 @@ namespace NzbDrone.Core.Indexers
                 {
                     return new ValidationFailure(string.Empty, _localizationService.GetLocalizedString("IndexerValidationUnableToConnectServerUnavailable", new Dictionary<string, object> { { "exceptionMessage", webException.Message } }));
                 }
+
+                // Every other network error is a failed test too
+                return new ValidationFailure(string.Empty, _localizationService.GetLocalizedString("IndexerValidationUnableToConnect", new Dictionary<string, object> { { "exceptionMessage", webException.Message } }));
+            }
+            catch (XmlException ex) when (ex.Data["ContentType"] is string contentType && contentType.Contains("text/html"))
+            {
+                _logger.Warn(ex, "Indexer responded with a web page");
+
+                return new ValidationFailure(string.Empty, _localizationService.GetLocalizedString("IndexerValidationUnableToConnect", new Dictionary<string, object> { { "exceptionMessage", DescribeWebPage(ex.Data["ContentSample"] as string) } }));
             }
             catch (Exception ex)
             {
@@ -479,6 +496,38 @@ namespace NzbDrone.Core.Indexers
             }
 
             return null;
+        }
+
+        // The XML error from a login or block page says nothing, its title usually does
+        private static string DescribeWebPage(string content)
+        {
+            var title = WebUtility.HtmlDecode(HtmlTitleRegex.Match(content ?? string.Empty).Groups["title"].Value).Trim();
+
+            return title.IsNullOrWhiteSpace()
+                ? "Indexer responded with html content"
+                : $"Indexer responded with html content titled \"{title}\"";
+        }
+
+        // Indexer proxies like Prowlarr explain an HTTP error in a Newznab error body, which the status line alone loses
+        private static string DescribeHttpError(HttpException ex)
+        {
+            var content = ex.Response.ResponseData == null ? null : ex.Response.Content;
+
+            if (content.IsNullOrWhiteSpace() || !content.Contains("<error"))
+            {
+                return ex.Message;
+            }
+
+            try
+            {
+                var description = XDocument.Parse(content.Trim()).Descendants("error").FirstOrDefault()?.Attribute("description")?.Value;
+
+                return description.IsNullOrWhiteSpace() ? ex.Message : $"{ex.Message} \"{description}\"";
+            }
+            catch (XmlException)
+            {
+                return ex.Message;
+            }
         }
     }
 }

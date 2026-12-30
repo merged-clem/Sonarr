@@ -1,5 +1,6 @@
 import React from 'react';
 import Modal from 'Components/Modal/Modal';
+import { sizes } from 'Helpers/Props';
 import ManageIndexersModalContent from './ManageIndexersModalContent';
 
 interface ManageIndexersModalProps {
@@ -11,7 +12,7 @@ function ManageIndexersModal(props: ManageIndexersModalProps) {
   const { isOpen, onModalClose } = props;
 
   return (
-    <Modal isOpen={isOpen} onModalClose={onModalClose}>
+    <Modal isOpen={isOpen} size={sizes.EXTRA_LARGE} onModalClose={onModalClose}>
       <ManageIndexersModalContent onModalClose={onModalClose} />
     </Modal>
   );

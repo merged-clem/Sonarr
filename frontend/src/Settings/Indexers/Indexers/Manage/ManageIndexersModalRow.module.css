@@ -1,4 +1,10 @@
-.name,
+.name {
+  composes: cell from 'Components/Table/Cells/TableRowCell.module.css';
+
+  /* Wrap between words: the extra columns would otherwise split names */
+  overflow-wrap: break-word;
+}
+
 .implementation,
 .tags {
   composes: cell from 'Components/Table/Cells/TableRowCell.module.css';

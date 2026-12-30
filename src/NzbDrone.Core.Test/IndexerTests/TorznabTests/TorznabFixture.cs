@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
+using System.Net;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
@@ -11,9 +13,11 @@ using NzbDrone.Common.Http;
 using NzbDrone.Core.Indexers;
 using NzbDrone.Core.Indexers.Newznab;
 using NzbDrone.Core.Indexers.Torznab;
+using NzbDrone.Core.Localization;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Test.Framework;
 using NzbDrone.Core.Validation;
+using NzbDrone.Test.Common;
 
 namespace NzbDrone.Core.Test.IndexerTests.TorznabTests
 {
@@ -207,6 +211,71 @@ namespace NzbDrone.Core.Test.IndexerTests.TorznabTests
             var result = new NzbDroneValidationResult(Subject.Test());
             result.IsValid.Should().BeTrue();
             result.HasWarnings.Should().BeTrue();
+        }
+
+        [TestCase(WebExceptionStatus.ReceiveFailure)]
+        [TestCase(WebExceptionStatus.ProtocolError)]
+        [TestCase(WebExceptionStatus.UnknownError)]
+        public void should_fail_the_test_on_any_network_error(WebExceptionStatus status)
+        {
+            Mocker.GetMock<IHttpClient>()
+                  .Setup(o => o.ExecuteAsync(It.IsAny<HttpRequest>()))
+                  .ThrowsAsync(new WebException("Failed to read complete http response", status));
+
+            Mocker.GetMock<ILocalizationService>()
+                  .Setup(s => s.GetLocalizedString("IndexerValidationUnableToConnect", It.IsAny<Dictionary<string, object>>()))
+                  .Returns("Unable to connect");
+
+            new NzbDroneValidationResult(Subject.Test()).IsValid.Should().BeFalse();
+
+            ExceptionVerification.IgnoreWarns();
+        }
+
+        [TestCase("<title>Sign in</title>", "Indexer responded with html content titled \"Sign in\"")]
+        [TestCase("", "Indexer responded with html content")]
+        public void should_say_when_the_answer_is_a_web_page(string title, string expected)
+        {
+            var body = $"<!DOCTYPE html><html><head><meta charset=\"utf-8\">{title}</head><body></body></html>";
+
+            Mocker.GetMock<IHttpClient>()
+                  .Setup(o => o.ExecuteAsync(It.IsAny<HttpRequest>()))
+                  .ReturnsAsync((HttpRequest r, CancellationToken _) => new HttpResponse(r, new HttpHeader { ContentType = "text/html" }, body));
+
+            string reported = null;
+
+            Mocker.GetMock<ILocalizationService>()
+                  .Setup(s => s.GetLocalizedString("IndexerValidationUnableToConnect", It.IsAny<Dictionary<string, object>>()))
+                  .Callback((string _, Dictionary<string, object> tokens) => reported = (string)tokens["exceptionMessage"])
+                  .Returns("Unable to connect");
+
+            Subject.Test();
+
+            reported.Should().Be(expected);
+
+            ExceptionVerification.IgnoreWarns();
+        }
+
+        [Test]
+        public void should_report_the_explanation_in_an_error_response()
+        {
+            const string body = "<?xml version=\"1.0\"?><error code=\"429\" description=\"Indexer is disabled till later due to recent failures.\" />";
+
+            Mocker.GetMock<IHttpClient>()
+                  .Setup(o => o.ExecuteAsync(It.IsAny<HttpRequest>()))
+                  .ReturnsAsync((HttpRequest r, CancellationToken _) => throw new TooManyRequestsException(r, new HttpResponse(r, new HttpHeader(), body, HttpStatusCode.TooManyRequests)));
+
+            string reported = null;
+
+            Mocker.GetMock<ILocalizationService>()
+                  .Setup(s => s.GetLocalizedString("IndexerValidationUnableToConnect", It.IsAny<Dictionary<string, object>>()))
+                  .Callback((string _, Dictionary<string, object> tokens) => reported = (string)tokens["exceptionMessage"])
+                  .Returns("Unable to connect");
+
+            Subject.Test();
+
+            reported.Should().Contain("[429:TooManyRequests]").And.Contain("\"Indexer is disabled till later due to recent failures.\"");
+
+            ExceptionVerification.IgnoreWarns();
         }
     }
 }
