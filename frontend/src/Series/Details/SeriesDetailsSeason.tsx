@@ -22,6 +22,7 @@ import {
   setEpisodeSort,
   useEpisodeOptions,
 } from 'Episode/episodeOptionsStore';
+import EpisodeStatusReasonsRow from 'Episode/Status/EpisodeStatusReasonsRow';
 import { getQueryKey, useToggleEpisodesMonitored } from 'Episode/useEpisode';
 import { useSeasonEpisodes } from 'Episode/useEpisodes';
 import usePrevious from 'Helpers/Hooks/usePrevious';
@@ -43,6 +44,7 @@ import translate from 'Utilities/String/translate';
 import getToggledRange from 'Utilities/Table/getToggledRange';
 import EpisodeRow from './EpisodeRow';
 import SeasonInfo from './SeasonInfo';
+import SeasonProblems, { SeasonProblemLabels } from './SeasonProblems';
 import SeasonProgressLabel from './SeasonProgressLabel';
 import styles from './SeriesDetailsSeason.module.css';
 
@@ -357,6 +359,8 @@ function SeriesDetailsSeason({
               position={tooltipPositions.BOTTOM}
             />
 
+            <SeasonProblemLabels episodes={items} />
+
             {sizeOnDisk ? (
               <Label
                 className={styles.seasonStatsLabel}
@@ -530,6 +534,8 @@ function SeriesDetailsSeason({
         )}
       </div>
 
+      <SeasonProblems episodes={items} isExpanded={isExpanded} />
+
       <div>
         {isExpanded ? (
           <div className={styles.episodes}>
@@ -544,15 +550,22 @@ function SeriesDetailsSeason({
                 <TableBody>
                   {items.map((item) => {
                     return (
-                      <EpisodeRow
-                        key={item.id}
-                        columns={columns}
-                        {...item}
-                        isSaving={
-                          isToggling && togglingEpisodeIds.includes(item.id)
-                        }
-                        onMonitorEpisodePress={handleMonitorEpisodePress}
-                      />
+                      <React.Fragment key={item.id}>
+                        <EpisodeRow
+                          columns={columns}
+                          {...item}
+                          isSaving={
+                            isToggling && togglingEpisodeIds.includes(item.id)
+                          }
+                          onMonitorEpisodePress={handleMonitorEpisodePress}
+                        />
+
+                        <EpisodeStatusReasonsRow
+                          episodeId={item.id}
+                          columns={columns}
+                          packReference="season"
+                        />
+                      </React.Fragment>
                     );
                   })}
                 </TableBody>

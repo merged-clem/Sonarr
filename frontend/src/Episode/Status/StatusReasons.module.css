@@ -1,0 +1,57 @@
+.reasons {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  white-space: normal;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.reason {
+  padding-left: 10px;
+  border-left: 2px solid var(--borderColor);
+  color: var(--inkSoft);
+
+  & + & {
+    margin-top: 8px;
+  }
+}
+
+.problem {
+  border-left-color: var(--dangerColor);
+}
+
+.prefix,
+.label,
+.date {
+  margin-right: 8px;
+}
+
+.prefix,
+.label {
+  color: var(--ink);
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.date,
+.subject {
+  color: var(--inkMuted);
+}
+
+.fileMessages {
+  margin-top: 4px;
+
+  .message {
+    padding-left: 16px;
+  }
+}
+
+.message {
+  white-space: pre-line;
+}
+
+.problem .message {
+  color: var(--ink);
+}
