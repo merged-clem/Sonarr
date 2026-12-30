@@ -449,7 +449,11 @@ namespace NzbDrone.Mono.Test.DownloadCleanupTests
         {
             var path = GivenCopy();
             var scan = Scan();
+            var modified = File.GetLastWriteTimeUtc(path);
             File.WriteAllText(path, "episode 2!!");
+
+            // Writes this close together can get the same timestamp
+            File.SetLastWriteTimeUtc(path, modified.AddSeconds(1));
 
             AssertRefused(Remove(scan, "Show.S01E02"), CleanupReason.Changed);
             File.Exists(path).Should().BeTrue();
