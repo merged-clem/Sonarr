@@ -1,21 +1,17 @@
 import React from 'react';
-import ProgressLabel from 'Components/ProgressLabel';
 import TableRowCell from 'Components/Table/Cells/TableRowCell';
-import { StatusKind } from 'Episode/Status/episodeDisplayStatus';
+import DownloadStatus from 'Episode/Status/DownloadStatus';
+import { QueueItemStatus } from 'Episode/Status/getQueueItemStatus';
 import styles from './QueueStatusCell.module.css';
 
 interface QueueStatusCellProps {
-  label: string;
-  kind: StatusKind;
-  progress?: number;
+  status: QueueItemStatus;
 }
 
-function QueueStatusCell({ label, kind, progress }: QueueStatusCellProps) {
+function QueueStatusCell({ status }: QueueStatusCellProps) {
   return (
     <TableRowCell className={styles.status}>
-      <ProgressLabel kind={kind} progress={progress}>
-        {label}
-      </ProgressLabel>
+      <DownloadStatus status={status} />
     </TableRowCell>
   );
 }

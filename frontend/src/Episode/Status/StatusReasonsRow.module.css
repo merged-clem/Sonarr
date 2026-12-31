@@ -6,6 +6,36 @@
   max-width: 1100px;
 }
 
+.status {
+  display: none;
+}
+
+.smallScreenOnly {
+  composes: row from 'Components/Table/TableRow.module.css';
+
+  display: none;
+}
+
+/* The status column can be scrolled out of view, so the status is shown under the row */
+
+@media (--breakpointMedium) {
+  .status {
+    position: sticky;
+    left: 10px;
+    display: block;
+    margin-bottom: 8px;
+    width: max-content;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  .smallScreenOnly {
+    display: table-row;
+  }
+}
+
 @media (--breakpointMedium) {
   .cell {
     padding-left: 10px;

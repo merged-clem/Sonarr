@@ -1,6 +1,7 @@
 import React from 'react';
 import ProgressLabel from 'Components/ProgressLabel';
 import StatusIndicator from 'Components/StatusIndicator';
+import DownloadStatus from 'Episode/Status/DownloadStatus';
 import { useGetEpisodeStatus } from 'Episode/Status/ImportStatusProvider';
 import useEpisode, { EpisodeEntity } from 'Episode/useEpisode';
 import { useEpisodeFile } from 'EpisodeFile/EpisodeFileProvider';
@@ -26,7 +27,8 @@ function EpisodeStatus({
     return null;
   }
 
-  const { label, kind, displayStatus, progress } = getEpisodeStatus(episode);
+  const { label, kind, displayStatus, progress, queueStatus } =
+    getEpisodeStatus(episode);
 
   if (episodeFile && displayStatus === 'episodeDownloaded') {
     const title = translate('EpisodeDownloaded');
@@ -41,6 +43,10 @@ function EpisodeStatus({
         />
       </StatusIndicator>
     );
+  }
+
+  if (queueStatus) {
+    return <DownloadStatus status={queueStatus} isRepeatedBelow={true} />;
   }
 
   return (

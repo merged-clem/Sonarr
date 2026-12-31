@@ -29,6 +29,7 @@ import { useUiSettingsValues } from 'Settings/UI/useUiSettings';
 import { SelectStateInputProps } from 'typings/props';
 import Queue, {
   QueueSeason,
+  QueueStatusDetail,
   QueueTrackedDownloadState,
   QueueTrackedDownloadStatus,
   StatusMessage,
@@ -54,6 +55,7 @@ interface QueueRowProps {
   title: string;
   status: string;
   displayStatus: EpisodeDisplayStatus;
+  statusDetail?: QueueStatusDetail;
   trackedDownloadStatus?: QueueTrackedDownloadStatus;
   trackedDownloadState?: QueueTrackedDownloadState;
   statusMessages?: StatusMessage[];
@@ -88,6 +90,7 @@ function QueueRow(props: QueueRowProps) {
     title,
     status,
     displayStatus,
+    statusDetail,
     trackedDownloadStatus,
     trackedDownloadState,
     statusMessages,
@@ -176,6 +179,8 @@ function QueueRow(props: QueueRowProps) {
     title,
     status,
     displayStatus,
+    statusDetail,
+    protocol,
     trackedDownloadStatus,
     trackedDownloadState,
     statusMessages,
@@ -183,6 +188,14 @@ function QueueRow(props: QueueRowProps) {
     size,
     sizeLeft,
   });
+
+  // Without the status column the messages are the only thing left to say it
+  const showMessages =
+    queueStatus.messages.length > 0 &&
+    !(
+      queueStatus.isSaidByLabel &&
+      columns.some((column) => column.name === 'status' && column.isVisible)
+    );
 
   const progress = 100 - (sizeLeft / size) * 100;
   const showInteractiveImport =
@@ -211,14 +224,7 @@ function QueueRow(props: QueueRowProps) {
         }
 
         if (name === 'status') {
-          return (
-            <QueueStatusCell
-              key={name}
-              label={queueStatus.label}
-              kind={queueStatus.kind}
-              progress={queueStatus.progress}
-            />
-          );
+          return <QueueStatusCell key={name} status={queueStatus} />;
         }
 
         if (name === 'series.sortTitle') {
@@ -474,7 +480,7 @@ function QueueRow(props: QueueRowProps) {
     <>
       {row}
 
-      {queueStatus.messages.length ? (
+      {showMessages ? (
         <StatusReasonsRow
           reasons={[
             {

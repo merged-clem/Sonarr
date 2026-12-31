@@ -1,7 +1,3 @@
-.noMessages {
-  margin-bottom: 10px;
-}
-
 .reason {
   /* stylelint-disable-next-line value-no-vendor-prefix -- required for -webkit-line-clamp */
   display: -webkit-box;

@@ -323,6 +323,36 @@ namespace NzbDrone.Core.Test.Download.DownloadClientTests.QBittorrentTests
             item.RemainingTime.Should().NotHaveValue();
         }
 
+        [TestCase("metaDL", DownloadItemStatusDetail.FetchingMetadata)]
+        [TestCase("forcedMetaDL", DownloadItemStatusDetail.FetchingMetadata)]
+        [TestCase("stalledDL", DownloadItemStatusDetail.Stalled)]
+        [TestCase("missingFiles", DownloadItemStatusDetail.MissingFiles)]
+        [TestCase("error", DownloadItemStatusDetail.ClientError)]
+        [TestCase("checkingDL", DownloadItemStatusDetail.Checking)]
+        [TestCase("checkingUP", DownloadItemStatusDetail.Checking)]
+        [TestCase("checkingResumeData", DownloadItemStatusDetail.Checking)]
+        [TestCase("moving", DownloadItemStatusDetail.Moving)]
+        [TestCase("queuedDL", null)]
+        [TestCase("pausedDL", null)]
+        [TestCase("downloading", null)]
+        [TestCase("forcedDL", null)]
+        public void should_report_why_an_item_is_in_its_status(string state, DownloadItemStatusDetail? detail)
+        {
+            var torrent = new QBittorrentTorrent
+            {
+                Hash = "HASH",
+                Name = _title,
+                Size = 1000,
+                Progress = 0.7,
+                State = state,
+                Label = "",
+                SavePath = ""
+            };
+            GivenTorrents(new List<QBittorrentTorrent> { torrent });
+
+            Subject.GetItems().Single().StatusDetail.Should().Be(detail);
+        }
+
         [Test]
         public void single_file_torrent_outputpath_should_have_sanitised_name()
         {

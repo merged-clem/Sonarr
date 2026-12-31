@@ -1,0 +1,53 @@
+.downloadStatus {
+  display: inline-flex;
+  align-items: flex-start;
+  flex-direction: column;
+  vertical-align: middle;
+  gap: 2px;
+}
+
+/* It's shown under the row instead, where scrolling the table doesn't move it out of view */
+
+@media (--breakpointMedium) {
+  .repeatedBelow {
+    display: none;
+  }
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+  max-width: 420px;
+  overflow-wrap: anywhere;
+  gap: 8px;
+}
+
+.release {
+  color: var(--inkMuted);
+}
+
+.file {
+  color: var(--inkMuted);
+}
+
+.stageList {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 8px 0 0;
+  border-top: 1px solid var(--borderColor);
+  color: var(--inkMuted);
+  list-style: none;
+  font-size: 12px;
+  gap: 2px 6px;
+
+  li + li::before {
+    margin-right: 6px;
+    content: "›";
+  }
+
+  li[aria-current=step] {
+    color: var(--ink);
+    font-weight: 600;
+  }
+}

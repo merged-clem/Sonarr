@@ -126,7 +126,9 @@ function SeasonProblems({
   const handleShowAllPress = useCallback(() => setIsShowingAll(true), []);
 
   // The episode rows show the rest when the season is expanded
-  const items = isExpanded ? packReasons : reasons;
+  const items = isExpanded
+    ? packReasons.filter((reason) => !reason.queueStatus?.isSaidByLabel)
+    : reasons;
 
   if (!items.length) {
     return null;

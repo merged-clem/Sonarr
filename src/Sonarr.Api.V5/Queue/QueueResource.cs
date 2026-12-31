@@ -1,3 +1,4 @@
+using NzbDrone.Core.Download;
 using NzbDrone.Core.Download.TrackedDownloads;
 using NzbDrone.Core.Indexers;
 using NzbDrone.Core.Languages;
@@ -30,6 +31,7 @@ namespace Sonarr.Api.V5.Queue
         public DateTime? Added { get; set; }
         public QueueStatus Status { get; set; }
         public EpisodeDisplayStatus DisplayStatus { get; set; }
+        public DownloadItemStatusDetail? StatusDetail { get; set; }
         public TrackedDownloadStatus? TrackedDownloadStatus { get; set; }
         public TrackedDownloadState? TrackedDownloadState { get; set; }
         public List<TrackedDownloadStatusMessage>? StatusMessages { get; set; }
@@ -80,6 +82,7 @@ namespace Sonarr.Api.V5.Queue
                 Added = model.Added,
                 Status = model.Status,
                 DisplayStatus = EpisodeStatusQuery.FromQueue(model),
+                StatusDetail = model.StatusDetail,
                 TrackedDownloadStatus = model.TrackedDownloadStatus,
                 TrackedDownloadState = model.TrackedDownloadState,
                 StatusMessages = model.StatusMessages,

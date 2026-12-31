@@ -12,7 +12,7 @@ import {
   getDisplayStatusLabel,
   StatusKind,
 } from './episodeDisplayStatus';
-import getQueueItemStatus from './getQueueItemStatus';
+import getQueueItemStatus, { QueueItemStatus } from './getQueueItemStatus';
 import type {
   EpisodeLastHistory,
   UnimportedFile,
@@ -37,6 +37,10 @@ export interface StatusReason {
   importEpisodeId?: number;
   // Set when the downloads folder can be checked directly from this reason
   canCheckDownloads?: boolean;
+  // Set for a download in the queue, shown with its status pill
+  queueStatus?: QueueItemStatus;
+  // The status pill of the episode already says this and has the details
+  isInStatus?: boolean;
 }
 
 export interface EpisodeStatusInfo {
@@ -46,6 +50,8 @@ export interface EpisodeStatusInfo {
   displayStatus?: EpisodeDisplayStatus;
   // Percent downloaded, set when the label states it
   progress?: number;
+  // Set when the status is that of a download in the queue
+  queueStatus?: QueueItemStatus;
   isMissing: boolean;
   reasons: StatusReason[];
 }
@@ -64,7 +70,8 @@ const toMessages = (...messages: string[]): StatusMessage[] => [
 ];
 
 export function getQueueReason(item: Queue): StatusReason | undefined {
-  const { label, isProblem, messages } = getQueueItemStatus(item);
+  const queueStatus = getQueueItemStatus(item);
+  const { label, isProblem, messages } = queueStatus;
 
   if (!messages.length) {
     return undefined;
@@ -77,6 +84,7 @@ export function getQueueReason(item: Queue): StatusReason | undefined {
     messages,
     isProblem,
     episodeCount: item.episodeIds.length,
+    queueStatus,
   };
 }
 
@@ -254,18 +262,28 @@ function getStatusFromSources(
   if (queueItems.length) {
     const item =
       queueItems.find((i) => getQueueItemStatus(i).isProblem) ?? queueItems[0];
-    const { label, kind, progress } = getQueueItemStatus(item);
+    const queueStatus = getQueueItemStatus(item);
+    const { label, kind, progress, isSaidByLabel } = queueStatus;
 
     return {
       label,
       kind,
       progress,
+      queueStatus,
       displayStatus: item.displayStatus,
       isMissing: false,
       reasons: [
-        ...queueItems
-          .map(getQueueReason)
-          .filter((reason): reason is StatusReason => !!reason),
+        ...queueItems.flatMap((queueItem) => {
+          const reason = getQueueReason(queueItem);
+
+          if (!reason) {
+            return [];
+          }
+
+          return queueItem === item && isSaidByLabel
+            ? [{ ...reason, isInStatus: true }]
+            : [reason];
+        }),
         ...fileReasons,
         // The queue already says whether it's still downloading
         ...(downloadReason?.importEpisodeId ? [downloadReason] : []),
@@ -355,6 +373,11 @@ function getEpisodeStatus(
     kind: getDisplayStatusKind(displayStatus),
     displayStatus,
     progress: undefined,
+    queueStatus: undefined,
+    reasons: status.reasons.map((reason) => ({
+      ...reason,
+      isInStatus: false,
+    })),
   };
 }
 

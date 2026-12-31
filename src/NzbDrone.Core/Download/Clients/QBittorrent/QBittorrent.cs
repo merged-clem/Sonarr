@@ -293,6 +293,7 @@ namespace NzbDrone.Core.Download.Clients.QBittorrent
                     case "error": // some error occurred, applies to paused torrents, warning so failed download handling isn't triggered
                         item.Status = DownloadItemStatus.Warning;
                         item.Message = _localizationService.GetLocalizedString("DownloadClientQbittorrentTorrentStateError");
+                        item.StatusDetail = DownloadItemStatusDetail.ClientError;
                         break;
 
                     case "stoppedDL": // torrent is stopped and has NOT finished downloading
@@ -305,6 +306,12 @@ namespace NzbDrone.Core.Download.Clients.QBittorrent
                     case "checkingUP": // torrent has finished downloading and is being checked. Set when `recheck torrent on completion` is enabled. In the event the check fails we shouldn't treat it as completed.
                     case "checkingResumeData": // torrent is checking resume data on load
                         item.Status = DownloadItemStatus.Queued;
+
+                        if (torrent.State != "queuedDL")
+                        {
+                            item.StatusDetail = DownloadItemStatusDetail.Checking;
+                        }
+
                         break;
 
                     case "pausedUP": // torrent is paused and has finished downloading (qBittorent < 5)
@@ -320,11 +327,13 @@ namespace NzbDrone.Core.Download.Clients.QBittorrent
                     case "stalledDL": // torrent is being downloaded, but no connection were made
                         item.Status = DownloadItemStatus.Warning;
                         item.Message = _localizationService.GetLocalizedString("DownloadClientQbittorrentTorrentStateStalled");
+                        item.StatusDetail = DownloadItemStatusDetail.Stalled;
                         break;
 
                     case "missingFiles": // torrent is missing files
                         item.Status = DownloadItemStatus.Warning;
                         item.Message = _localizationService.GetLocalizedString("DownloadClientQbittorrentTorrentStateMissingFiles");
+                        item.StatusDetail = DownloadItemStatusDetail.MissingFiles;
                         break;
 
                     case "metaDL": // torrent magnet is being downloaded
@@ -333,11 +342,13 @@ namespace NzbDrone.Core.Download.Clients.QBittorrent
                         {
                             item.Status = DownloadItemStatus.Queued;
                             item.Message = _localizationService.GetLocalizedString("DownloadClientQbittorrentTorrentStateMetadata");
+                            item.StatusDetail = DownloadItemStatusDetail.FetchingMetadata;
                         }
                         else
                         {
                             item.Status = DownloadItemStatus.Warning;
                             item.Message = _localizationService.GetLocalizedString("DownloadClientQbittorrentTorrentStateDhtDisabled");
+                            item.StatusDetail = DownloadItemStatusDetail.DhtDisabled;
                         }
 
                         break;
@@ -346,6 +357,12 @@ namespace NzbDrone.Core.Download.Clients.QBittorrent
                     case "moving": // torrent is being moved from a folder
                     case "downloading": // torrent is being downloaded and data is being transferred
                         item.Status = DownloadItemStatus.Downloading;
+
+                        if (torrent.State == "moving")
+                        {
+                            item.StatusDetail = DownloadItemStatusDetail.Moving;
+                        }
+
                         break;
 
                     default: // new status in API? default to downloading
@@ -378,6 +395,7 @@ namespace NzbDrone.Core.Download.Clients.QBittorrent
                     {
                         item.Status = DownloadItemStatus.Warning;
                         item.Message = _localizationService.GetLocalizedString("DownloadClientQbittorrentTorrentStatePathError");
+                        item.StatusDetail = DownloadItemStatusDetail.PathError;
                     }
                 }
 

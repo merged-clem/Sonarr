@@ -18,7 +18,8 @@ import styles from './Agenda.module.css';
 
 function AgendaEventProblems({ item }: { item: CalendarItem }) {
   const problems = useGetEpisodeStatus()(item).reasons.filter(
-    ({ isProblem, isDownloadKnown }) => isProblem || isDownloadKnown
+    ({ isProblem, isDownloadKnown, isInStatus }) =>
+      (isProblem || isDownloadKnown) && !isInStatus
   );
 
   return problems.length ? (

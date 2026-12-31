@@ -20,6 +20,7 @@ namespace NzbDrone.Core.Download
         public OsPath OutputPath { get; set; }
         public string Message { get; set; }
         public DownloadItemStatus Status { get; set; }
+        public DownloadItemStatusDetail? StatusDetail { get; set; }
         public bool IsEncrypted { get; set; }
         public bool CanMoveFiles { get; set; }
         public bool CanBeRemoved { get; set; }

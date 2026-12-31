@@ -13,6 +13,7 @@ import { useUiSettingsValues } from 'Settings/UI/useUiSettings';
 import { StatusMessage } from 'typings/Queue';
 import formatDateTime from 'Utilities/Date/formatDateTime';
 import translate from 'Utilities/String/translate';
+import DownloadStatus from './DownloadStatus';
 import { StatusReason } from './getEpisodeStatus';
 import styles from './StatusReasons.module.css';
 
@@ -189,8 +190,30 @@ function StatusReasons({
           isImportable,
           importEpisodeId,
           canCheckDownloads,
+          queueStatus,
         } = reason;
         const messages = getMessages(reason, packReference);
+
+        if (queueStatus?.isSaidByLabel) {
+          return (
+            <li
+              key={key}
+              className={classNames(
+                styles.reason,
+                styles.compact,
+                isProblem && styles.problem
+              )}
+            >
+              {prefix ? (
+                <span className={styles.prefix}>{prefix}</span>
+              ) : (
+                <span className={styles.subject}>{subject}</span>
+              )}
+
+              <DownloadStatus status={queueStatus} />
+            </li>
+          );
+        }
 
         return (
           <li

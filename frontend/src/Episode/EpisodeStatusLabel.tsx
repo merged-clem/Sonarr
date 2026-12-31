@@ -4,18 +4,13 @@ import {
   useIsQueueDetailsLoaded,
   useQueueItemForEpisode,
 } from 'Activity/Queue/Details/QueueDetailsProvider';
-import getQueueStatus from 'Activity/Queue/getQueueStatus';
-import QueueStatusMessages from 'Activity/Queue/QueueStatusMessages';
 import getStatusStyle from 'Calendar/getStatusStyle';
-import Icon from 'Components/Icon';
 import Label from 'Components/Label';
-import ProgressLabel from 'Components/ProgressLabel';
-import Popover from 'Components/Tooltip/Popover';
 import Episode from 'Episode/Episode';
-import { getDownloadProgress } from 'Episode/Status/getQueueItemStatus';
-import { sizes, tooltipPositions } from 'Helpers/Props';
+import DownloadStatus from 'Episode/Status/DownloadStatus';
+import getQueueItemStatus from 'Episode/Status/getQueueItemStatus';
+import { sizes } from 'Helpers/Props';
 import { CalendarStatus } from 'typings/Calendar';
-import Queue from 'typings/Queue';
 import translate from 'Utilities/String/translate';
 import styles from './EpisodeStatusLabel.module.css';
 
@@ -55,63 +50,6 @@ function getStatusText(status: CalendarStatus, airDateUtc?: string) {
     default:
       return airDateUtc ? translate('Unaired') : translate('Tba');
   }
-}
-
-function QueueLabel({
-  title,
-  size,
-  sizeLeft,
-  status,
-  trackedDownloadStatus,
-  trackedDownloadState,
-  statusMessages = [],
-  errorMessage,
-}: Queue) {
-  const {
-    iconName,
-    title: statusTitle,
-    hasWarning,
-    hasError,
-  } = getQueueStatus({
-    sourceTitle: title,
-    status,
-    trackedDownloadStatus,
-    trackedDownloadState,
-    errorMessage,
-  });
-
-  const progress =
-    (status === 'downloading' || status === 'paused') &&
-    !hasWarning &&
-    !hasError
-      ? getDownloadProgress(size, sizeLeft)
-      : undefined;
-
-  return (
-    <Popover
-      anchor={
-        <ProgressLabel
-          className={styles.downloading}
-          size={sizes.MEDIUM}
-          dot={false}
-          progress={progress}
-        >
-          {progress === undefined ? <Icon name={iconName} size={12} /> : null}
-
-          {progress === undefined ? statusTitle : `${statusTitle} ${progress}%`}
-        </ProgressLabel>
-      }
-      title={statusTitle}
-      body={
-        hasWarning || hasError ? (
-          <QueueStatusMessages statusMessages={statusMessages} />
-        ) : (
-          title
-        )
-      }
-      position={tooltipPositions.BOTTOM}
-    />
-  );
 }
 
 function EpisodeStatusLabel({
@@ -158,7 +96,9 @@ function EpisodeStatusLabel({
         </Label>
       ) : null}
 
-      {queueItem ? <QueueLabel {...queueItem} /> : null}
+      {queueItem ? (
+        <DownloadStatus status={getQueueItemStatus(queueItem)} />
+      ) : null}
     </>
   );
 }

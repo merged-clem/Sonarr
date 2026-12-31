@@ -1,0 +1,100 @@
+.stages {
+  display: inline-flex;
+  flex-direction: column;
+  /* Lines up with the pill, which has this margin */
+  margin: 0 2px;
+  width: 140px;
+  text-align: left;
+  gap: 3px;
+}
+
+/* The gaps between the segments are the dividers */
+.bar {
+  display: flex;
+  align-items: center;
+  height: 10px;
+  gap: 3px;
+}
+
+.passed,
+.ahead,
+.current,
+.stuck {
+  flex: 1 1 0;
+  border-radius: 2px;
+}
+
+.passed {
+  height: 4px;
+  background-color: var(--inkMuted);
+}
+
+.ahead {
+  height: 4px;
+  background-color: color-mix(in oklab, var(--ink) 16%, transparent);
+}
+
+/* Taller, wider and outlined, so it is found without telling colors apart */
+.current,
+.stuck {
+  position: relative;
+  flex-grow: 1.8;
+  overflow: hidden;
+  height: 10px;
+  box-shadow: inset 0 0 0 1px var(--stageColor);
+}
+
+.current {
+  background-color: color-mix(in oklab, var(--stageColor) 30%, transparent);
+}
+
+.stuck {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--stageColor) 0 2px,
+    transparent 2px 5px
+  );
+}
+
+.fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background-color: var(--stageColor);
+  transition: width 0.5s ease;
+}
+
+/* Keep the stripes visible over what was downloaded */
+.stuck .fill {
+  opacity: 0.6;
+}
+
+.caption {
+  display: flex;
+  align-items: center;
+  color: var(--inkMuted);
+  white-space: nowrap;
+  font-size: 11px;
+  line-height: 1.3;
+  gap: 4px;
+}
+
+.icon {
+  flex-shrink: 0;
+  color: var(--stageColor);
+}
+
+.default {
+  --stageColor: var(--inkSoft);
+}
+
+.purple {
+  --stageColor: var(--purple);
+}
+
+.warning {
+  --stageColor: var(--warningColor);
+}
+
+.danger {
+  --stageColor: var(--dangerColor);
+}

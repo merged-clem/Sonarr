@@ -1,6 +1,7 @@
-import Queue, { StatusMessage } from 'typings/Queue';
+import Queue, { QueueStatusDetail, StatusMessage } from 'typings/Queue';
 import translate from 'Utilities/String/translate';
 import { getDisplayStatusLabel, StatusKind } from './episodeDisplayStatus';
+import getDownloadStage, { DownloadStage } from './getDownloadStage';
 
 // The API leaves out what a download doesn't have
 export type QueueStatusSource = Pick<
@@ -14,6 +15,8 @@ export type QueueStatusSource = Pick<
       | 'trackedDownloadStatus'
       | 'statusMessages'
       | 'errorMessage'
+      | 'statusDetail'
+      | 'protocol'
     >
   >;
 
@@ -24,6 +27,45 @@ export interface QueueItemStatus {
   messages: StatusMessage[];
   // Percent downloaded, set when the label states it
   progress?: number;
+  releaseTitle: string;
+  // Where it is on the way into the library, unset when that isn't known
+  stage?: DownloadStage;
+  // The label and stage say all there is, the messages don't need to be shown until asked for
+  isSaidByLabel: boolean;
+}
+
+// Words for what the client can tell apart within a status
+const DETAIL_LABELS: Record<QueueStatusDetail, string> = {
+  fetchingMetadata: 'FetchingMetadata',
+  dhtDisabled: 'DhtDisabled',
+  checking: 'CheckingFiles',
+  moving: 'MovingFiles',
+  stalled: 'Stalled',
+  missingFiles: 'MissingFiles',
+  clientError: 'DownloadError',
+  pathError: 'PathProblem',
+};
+
+// The reasons Sonarr holds back a release before grabbing it
+const PENDING_LABELS: Record<string, string> = {
+  delay: 'Delayed',
+  fallback: 'HeldAsFallback',
+  downloadClientUnavailable: 'ClientUnavailable',
+};
+
+function getLabel(
+  { status, displayStatus }: QueueStatusSource,
+  statusDetail: QueueStatusDetail | undefined
+) {
+  if (displayStatus === 'pending' && PENDING_LABELS[status]) {
+    return translate(PENDING_LABELS[status]);
+  }
+
+  if (statusDetail) {
+    return translate(DETAIL_LABELS[statusDetail]);
+  }
+
+  return getDisplayStatusLabel(displayStatus);
 }
 
 // Undefined while the size of the download isn't known
@@ -111,12 +153,28 @@ function getQueueItemStatus(item: QueueStatusSource): QueueItemStatus {
     kind = 'default';
   }
 
-  const { displayStatus, size, sizeLeft } = item;
-  const label = getDisplayStatusLabel(displayStatus);
+  const { title, statusMessages, size, sizeLeft } = item;
+  // Once it has failed, why the client held it up no longer matters
+  const statusDetail =
+    item.displayStatus === 'downloadFailed' ? undefined : item.statusDetail;
+  const label = getLabel(item, statusDetail);
+  const stage = getDownloadStage(item);
+  const downloaded = getDownloadProgress(size, sizeLeft);
+  const isDownloading = item.displayStatus === 'downloading' && !statusDetail;
+  const isStopped = status === 'paused' || statusDetail === 'stalled';
+  // A download that stopped only has a percentage worth stating once it got somewhere
   const progress =
-    displayStatus === 'downloading'
-      ? getDownloadProgress(size, sizeLeft)
+    stage?.current === 'Download' &&
+    (isDownloading || (isStopped && downloaded))
+      ? downloaded
       : undefined;
+
+  // Warnings from Sonarr and messages that have no label of their own have to be read
+  const isSaidByLabel =
+    !statusMessages?.length &&
+    (!isProblem ||
+      status === 'downloadClientUnavailable' ||
+      (!!statusDetail && statusDetail !== 'pathError'));
 
   return {
     label: progress === undefined ? label : `${label} ${progress}%`,
@@ -124,6 +182,9 @@ function getQueueItemStatus(item: QueueStatusSource): QueueItemStatus {
     isProblem,
     messages,
     progress,
+    releaseTitle: title,
+    stage,
+    isSaidByLabel,
   };
 }
 

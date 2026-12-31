@@ -22,10 +22,12 @@ function EpisodeStatusReasonsRow({
 }: EpisodeStatusReasonsRowProps) {
   const episode = useEpisode(episodeId, episodeEntity);
   const getEpisodeStatus = useGetEpisodeStatus();
+  const status = episode ? getEpisodeStatus(episode) : undefined;
 
   return (
     <StatusReasonsRow
-      reasons={episode ? getEpisodeStatus(episode).reasons : []}
+      reasons={status?.reasons ?? []}
+      queueStatus={status?.queueStatus}
       columns={columns}
       hasSelectColumn={hasSelectColumn}
       packReference={packReference}

@@ -18,6 +18,17 @@ export type QueueTrackedDownloadState =
   | 'failed'
   | 'ignored';
 
+// Why the download client has it in its status. Same names as DownloadItemStatusDetail.cs.
+export type QueueStatusDetail =
+  | 'fetchingMetadata'
+  | 'dhtDisabled'
+  | 'checking'
+  | 'moving'
+  | 'stalled'
+  | 'missingFiles'
+  | 'clientError'
+  | 'pathError';
+
 export interface StatusMessage {
   title: string;
   messages: string[];
@@ -42,6 +53,7 @@ interface Queue extends ModelBase {
   added?: string;
   status: string;
   displayStatus: EpisodeDisplayStatus;
+  statusDetail?: QueueStatusDetail;
   trackedDownloadStatus: QueueTrackedDownloadStatus;
   trackedDownloadState: QueueTrackedDownloadState;
   statusMessages: StatusMessage[];

@@ -1,10 +1,12 @@
 import React from 'react';
 import Icon from 'Components/Icon';
 import Popover from 'Components/Tooltip/Popover';
+import DownloadProtocol from 'DownloadClient/DownloadProtocol';
 import { EpisodeDisplayStatus } from 'Episode/Status/episodeDisplayStatus';
 import { hasQueueProgress } from 'Episode/Status/getQueueItemStatus';
 import { icons } from 'Helpers/Props';
 import {
+  QueueStatusDetail,
   QueueTrackedDownloadState,
   QueueTrackedDownloadStatus,
   StatusMessage,
@@ -20,6 +22,8 @@ interface QueueDetailsProps {
   estimatedCompletionTime?: string;
   status: string;
   displayStatus: EpisodeDisplayStatus;
+  statusDetail?: QueueStatusDetail;
+  protocol?: DownloadProtocol;
   trackedDownloadState?: QueueTrackedDownloadState;
   trackedDownloadStatus?: QueueTrackedDownloadStatus;
   statusMessages?: StatusMessage[];
@@ -34,6 +38,8 @@ function QueueDetails(props: QueueDetailsProps) {
     sizeLeft,
     status,
     displayStatus,
+    statusDetail,
+    protocol,
     trackedDownloadState = 'downloading',
     trackedDownloadStatus = 'ok',
     statusMessages,
@@ -74,6 +80,8 @@ function QueueDetails(props: QueueDetailsProps) {
         title,
         status,
         displayStatus,
+        statusDetail,
+        protocol,
         trackedDownloadStatus,
         trackedDownloadState,
         statusMessages,

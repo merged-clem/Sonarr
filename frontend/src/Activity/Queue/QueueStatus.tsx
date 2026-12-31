@@ -9,9 +9,10 @@ import styles from './QueueStatus.module.css';
 
 // Status in words for places without room for all of the reasons
 function QueueStatus({ item }: { item: QueueStatusSource }) {
-  const { label, kind, isProblem, messages, progress } =
+  const { label, kind, isProblem, isSaidByLabel, messages, progress } =
     getQueueItemStatus(item);
-  const summary = isProblem ? getQueueSummary(messages) : undefined;
+  const summary =
+    isProblem && !isSaidByLabel ? getQueueSummary(messages) : undefined;
 
   return (
     <>
