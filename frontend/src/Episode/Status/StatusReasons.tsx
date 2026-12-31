@@ -1,5 +1,6 @@
 import classNames from 'classnames';
 import React, { ReactNode, useCallback, useMemo, useState } from 'react';
+import Button from 'Components/Link/Button';
 import Link from 'Components/Link/Link';
 import SpinnerIcon from 'Components/SpinnerIcon';
 import ReviewDownloadMatchesButton from 'DownloadMatch/ReviewDownloadMatchesButton';
@@ -8,7 +9,7 @@ import {
   useDownloadMatchStatus,
   useIsCheckingDownloads,
 } from 'DownloadMatch/useDownloadMatch';
-import { icons } from 'Helpers/Props';
+import { icons, sizes } from 'Helpers/Props';
 import { useUiSettingsValues } from 'Settings/UI/useUiSettings';
 import { StatusMessage } from 'typings/Queue';
 import formatDateTime from 'Utilities/Date/formatDateTime';
@@ -30,6 +31,9 @@ interface StatusReasonsProps {
   packReference?: PackReference;
   // Set to only show this many messages of a reason until it's expanded
   collapsedCount?: number;
+  // In the details of a status pill, which can't open another one or hold a modal
+  isInPopover?: boolean;
+  onReviewPress?: () => void;
 }
 
 // The files of a release with several episodes are listed once, not for every episode of it
@@ -57,14 +61,26 @@ function getMessages(
   return [...generalMessages, { title: '', messages: [reference] }];
 }
 
-function ReviewButton({ episodeId }: { episodeId: number }) {
+function ReviewButton({
+  episodeId,
+  onPress,
+}: {
+  episodeId: number;
+  onPress?: () => void;
+}) {
   const episodeIds = useMemo(() => [episodeId], [episodeId]);
 
   return (
     <div className={styles.action}>
-      <ReviewDownloadMatchesButton episodeIds={episodeIds}>
-        {translate('DownloadMatchImportEpisode')}
-      </ReviewDownloadMatchesButton>
+      {onPress ? (
+        <Button size={sizes.SMALL} onPress={onPress}>
+          {translate('DownloadMatchImportEpisode')}
+        </Button>
+      ) : (
+        <ReviewDownloadMatchesButton episodeIds={episodeIds}>
+          {translate('DownloadMatchImportEpisode')}
+        </ReviewDownloadMatchesButton>
+      )}
     </div>
   );
 }
@@ -174,11 +190,19 @@ function StatusReasons({
   reasons,
   packReference,
   collapsedCount,
+  isInPopover = false,
+  onReviewPress,
 }: StatusReasonsProps) {
   const { shortDateFormat, timeFormat } = useUiSettingsValues();
 
   return (
-    <ul className={classNames(styles.reasons, className)}>
+    <ul
+      className={classNames(
+        styles.reasons,
+        isInPopover && styles.inPopover,
+        className
+      )}
+    >
       {reasons.map((reason) => {
         const {
           key,
@@ -194,7 +218,7 @@ function StatusReasons({
         } = reason;
         const messages = getMessages(reason, packReference);
 
-        if (queueStatus?.isSaidByLabel) {
+        if (queueStatus?.isSaidByLabel && !isInPopover) {
           return (
             <li
               key={key}
@@ -250,7 +274,10 @@ function StatusReasons({
             />
 
             {importEpisodeId ? (
-              <ReviewButton episodeId={importEpisodeId} />
+              <ReviewButton
+                episodeId={importEpisodeId}
+                onPress={onReviewPress}
+              />
             ) : null}
 
             {canCheckDownloads ? <CheckDownloadsAction /> : null}

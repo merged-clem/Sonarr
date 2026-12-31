@@ -51,6 +51,7 @@ interface EpisodeRowProps {
   // indexerFlags?: number;
   mediaInfo?: MediaInfoModel;
   columns: Column[];
+  isDetailsInPill: boolean;
   onMonitorEpisodePress: (
     episodeId: number,
     value: boolean,
@@ -83,6 +84,7 @@ function EpisodeRow({
   // customFormatScore,
   // indexerFlags = 0,
   columns,
+  isDetailsInPill,
   onMonitorEpisodePress,
 }: EpisodeRowProps) {
   const {
@@ -298,7 +300,11 @@ function EpisodeRow({
         if (name === 'status') {
           return (
             <TableRowCell key={name} className={styles.status}>
-              <EpisodeStatus episodeId={id} episodeFileId={episodeFileId} />
+              <EpisodeStatus
+                episodeId={id}
+                episodeFileId={episodeFileId}
+                isDetailsInPill={isDetailsInPill}
+              />
             </TableRowCell>
           );
         }

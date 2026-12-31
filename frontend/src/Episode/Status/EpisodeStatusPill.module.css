@@ -1,0 +1,16 @@
+.details {
+  max-width: 420px;
+}
+
+.icon {
+  margin-left: 2px;
+  vertical-align: middle;
+}
+
+/* It's shown under the row instead, where scrolling the table doesn't move it out of view */
+
+@media (--breakpointMedium) {
+  .repeatedBelow {
+    display: none;
+  }
+}

@@ -337,6 +337,10 @@
   background-color: var(--pageBackground);
 }
 
+.problemDetailsToggle {
+  margin-bottom: 8px;
+}
+
 .seriesProgressLabel {
   composes: label from 'Components/Label.module.css';
 

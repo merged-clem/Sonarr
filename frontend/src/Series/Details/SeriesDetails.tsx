@@ -11,6 +11,7 @@ import React, {
 import CommandNames from 'Commands/CommandNames';
 import { useCommands, useExecuteCommand } from 'Commands/useCommands';
 import Alert from 'Components/Alert';
+import CheckInput from 'Components/Form/CheckInput';
 import HeartRating from 'Components/HeartRating';
 import Icon from 'Components/Icon';
 import Label from 'Components/Label';
@@ -27,6 +28,10 @@ import PageToolbarSpacer from 'Components/Page/Toolbar/PageToolbarSpacer';
 import ToolbarItem from 'Components/Page/Toolbar/ToolbarItem';
 import Popover from 'Components/Tooltip/Popover';
 import Tooltip from 'Components/Tooltip/Tooltip';
+import {
+  setEpisodeOption,
+  useEpisodeOption,
+} from 'Episode/episodeOptionsStore';
 import { refreshImportStatus } from 'Episode/Status/ImportStatusProvider';
 import useEpisodes from 'Episode/useEpisodes';
 import useEpisodeFiles from 'EpisodeFile/useEpisodeFiles';
@@ -50,6 +55,7 @@ import {
   useToggleSeriesMonitored,
 } from 'Series/useSeries';
 import QualityProfileName from 'Settings/Profiles/Quality/QualityProfileName';
+import { CheckInputChanged } from 'typings/inputs';
 import { findCommand, isCommandExecuting } from 'Utilities/Command';
 import formatBytes from 'Utilities/Number/formatBytes';
 import {
@@ -235,6 +241,14 @@ function SeriesDetails({ seriesId }: SeriesDetailsProps) {
     allCollapsed: false,
     seasons: {},
   });
+  const showProblemDetails = useEpisodeOption('showProblemDetails');
+  const handleProblemDetailsChange = useCallback(
+    ({ value }: CheckInputChanged) => {
+      setEpisodeOption('showProblemDetails', value);
+    },
+    []
+  );
+
   const wasRefreshing = usePrevious(isRefreshing);
   const wasRenaming = usePrevious(isRenaming);
 
@@ -921,6 +935,15 @@ function SeriesDetails({ seriesId }: SeriesDetailsProps) {
             {isPopulated && !!seasons.length ? (
               <div>
                 <SeriesProblems seriesId={seriesId} />
+
+                <div className={styles.problemDetailsToggle}>
+                  <CheckInput
+                    name="showProblemDetails"
+                    value={showProblemDetails}
+                    helpText={translate('ShowProblemDetails')}
+                    onChange={handleProblemDetailsChange}
+                  />
+                </div>
 
                 {seasons
                   .slice(0)

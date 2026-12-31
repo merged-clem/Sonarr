@@ -41,6 +41,8 @@ export interface StatusReason {
   queueStatus?: QueueItemStatus;
   // The status pill of the episode already says this and has the details
   isInStatus?: boolean;
+  // The download the status pill is for, its details have the messages
+  isStatusDownload?: boolean;
 }
 
 export interface EpisodeStatusInfo {
@@ -280,8 +282,8 @@ function getStatusFromSources(
             return [];
           }
 
-          return queueItem === item && isSaidByLabel
-            ? [{ ...reason, isInStatus: true }]
+          return queueItem === item
+            ? [{ ...reason, isStatusDownload: true, isInStatus: isSaidByLabel }]
             : [reason];
         }),
         ...fileReasons,

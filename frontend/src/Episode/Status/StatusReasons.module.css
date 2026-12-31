@@ -82,6 +82,12 @@
   color: var(--inkMuted);
 }
 
+/* A long label would be cut off by a popover on a phone */
+
+.inPopover .label {
+  white-space: normal;
+}
+
 .fileMessages {
   margin-top: 4px;
 
