@@ -8,6 +8,10 @@
   vertical-align: top;
 }
 
+.events {
+  container-type: inline-size;
+}
+
 .isSingleDay {
   width: 100%;
 }

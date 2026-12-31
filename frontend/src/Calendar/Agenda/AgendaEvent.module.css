@@ -43,6 +43,8 @@
 .overlay {
   @add-mixin linkOverlay;
 
+  container-type: inline-size;
+
   position: relative;
   display: flex;
   align-items: center;
@@ -158,6 +160,29 @@
 
   flex-shrink: 0;
   margin-left: auto;
+  max-width: 100%;
+}
+
+.statusLabel {
+  @add-mixin truncate;
+
+  min-width: 0;
+  line-height: 1.3;
+}
+
+/* Fixed columns would push the status out of a narrow row */
+
+@container (max-width: 620px) {
+  .time,
+  .seriesTitle,
+  .seasonEpisodeNumber {
+    flex-basis: auto;
+    margin-right: 0;
+  }
+
+  .episodeTitle {
+    margin-right: 0;
+  }
 }
 
 @keyframes agendaNowPulse {

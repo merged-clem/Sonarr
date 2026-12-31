@@ -23,6 +23,19 @@
   }
 }
 
+/* Narrow columns of the grid need the padding for the words */
+
+@container (max-width: 110px) {
+  .event {
+    padding-right: 4px;
+    padding-left: 12px;
+
+    &::before {
+      left: 3px;
+    }
+  }
+}
+
 .underlay {
   @add-mixin cover;
 }
@@ -95,16 +108,10 @@
 }
 
 .queueStatus {
-  margin-top: 4px;
+  /* The status is shortened to fit the width there is here */
+  container-type: inline-size;
 
-  /* Columns of the grid are too narrow for some statuses on one line */
-  & > span {
-    margin: 0 0 2px;
-    text-align: left;
-    white-space: normal;
-    letter-spacing: normal;
-    line-height: 1.3;
-  }
+  margin-top: 4px;
 }
 
 .airTime {

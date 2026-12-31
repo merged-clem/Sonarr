@@ -9,7 +9,9 @@ import Link from 'Components/Link/Link';
 import EpisodeDetailsModal from 'Episode/EpisodeDetailsModal';
 import episodeEntities from 'Episode/episodeEntities';
 import getFinaleTypeName from 'Episode/getFinaleTypeName';
-import { hasQueueProgress } from 'Episode/Status/getQueueItemStatus';
+import getQueueItemStatus, {
+  hasQueueProgress,
+} from 'Episode/Status/getQueueItemStatus';
 import { useEpisodeFile } from 'EpisodeFile/EpisodeFileProvider';
 import { icons, kinds } from 'Helpers/Props';
 import { useSingleSeries } from 'Series/useSeries';
@@ -108,7 +110,12 @@ function CalendarEvent(props: CalendarEventProps) {
     episode: `${seasonNumber}x${padNumber(episodeNumber, 2)}`,
     title,
     airDate: formatDateTime(airDateUtc, longDateFormat, timeFormat),
-    status: getCalendarStatusLabel(statusStyle),
+    status: [
+      getCalendarStatusLabel(statusStyle),
+      queueItem && getQueueItemStatus(queueItem).label,
+    ]
+      .filter(Boolean)
+      .join(': '),
   });
 
   return (

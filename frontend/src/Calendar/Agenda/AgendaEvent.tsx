@@ -12,7 +12,9 @@ import ProgressLabel from 'Components/ProgressLabel';
 import EpisodeDetailsModal from 'Episode/EpisodeDetailsModal';
 import episodeEntities from 'Episode/episodeEntities';
 import getFinaleTypeName from 'Episode/getFinaleTypeName';
-import { hasQueueProgress } from 'Episode/Status/getQueueItemStatus';
+import getQueueItemStatus, {
+  hasQueueProgress,
+} from 'Episode/Status/getQueueItemStatus';
 import { useGetEpisodeStatus } from 'Episode/Status/ImportStatusProvider';
 import { useEpisodeFile } from 'EpisodeFile/EpisodeFileProvider';
 import { icons, kinds } from 'Helpers/Props';
@@ -79,7 +81,12 @@ function AgendaEvent(props: CalendarItem) {
     episode: `${seasonNumber}x${padNumber(episodeNumber, 2)}`,
     title,
     airDate: formatDateTime(airDateUtc, longDateFormat, timeFormat),
-    status: getCalendarStatusLabel(statusStyle),
+    status: [
+      getCalendarStatusLabel(statusStyle),
+      queueItem && getQueueItemStatus(queueItem).label,
+    ]
+      .filter(Boolean)
+      .join(': '),
   });
 
   const handlePress = useCallback(() => {
@@ -219,7 +226,9 @@ function AgendaEvent(props: CalendarItem) {
             kind={status.kind}
             progress={isOnAir ? undefined : status.progress}
           >
-            {isOnAir ? translate('OnAir') : status.label}
+            <span className={styles.statusLabel}>
+              {isOnAir ? translate('OnAir') : status.label}
+            </span>
           </ProgressLabel>
         </div>
       </div>

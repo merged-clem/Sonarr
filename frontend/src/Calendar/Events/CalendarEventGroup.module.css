@@ -25,6 +25,19 @@
   }
 }
 
+/* Lines up with the single events in narrow columns */
+
+@container (max-width: 110px) {
+  .eventGroup {
+    padding-right: 4px;
+    padding-left: 12px;
+
+    &::before {
+      left: 3px;
+    }
+  }
+}
+
 .info {
   display: flex;
   align-items: center;
