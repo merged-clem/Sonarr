@@ -1,10 +1,8 @@
-import React, { ReactNode, useCallback, useState } from 'react';
+import React, { ReactNode, useCallback, useMemo, useState } from 'react';
 import {
   setDownloadCleanupOptions,
   useDownloadCleanupOptions,
 } from 'Activity/DownloadCleanup/downloadCleanupOptionsStore';
-import CommandNames from 'Commands/CommandNames';
-import { useExecuteCommand } from 'Commands/useCommands';
 import Alert from 'Components/Alert';
 import PathInput from 'Components/Form/PathInput';
 import Button from 'Components/Link/Button';
@@ -20,8 +18,10 @@ import {
   DownloadMatchScan,
   DownloadMatchState,
   DownloadsFolderStatus,
+  useCheckDownloads,
   useDownloadMatchStatus,
   useDownloadsFolder,
+  useEpisodeDownloadMatches,
   useIsCheckingDownloads,
 } from './useDownloadMatch';
 import styles from './DownloadMatchPanel.module.css';
@@ -84,9 +84,26 @@ function FolderProblem({ problem, message }: DownloadsFolderStatus) {
   );
 }
 
-function ScanResult({ scan }: { scan: DownloadMatchScan }) {
+interface ScanResultProps {
+  scan: DownloadMatchScan;
+  episodeCount: number;
+  readyCount: number;
+  possibleCount: number;
+}
+
+function ScanResult({
+  scan,
+  episodeCount,
+  readyCount,
+  possibleCount,
+}: ScanResultProps) {
   const { shortDateFormat, timeFormat } = useUiSettingsValues();
-  const { readyCount, possibleCount, problems } = scan;
+  const { problems } = scan;
+  const checkedDate = formatDateTime(
+    scan.scannedAt,
+    shortDateFormat,
+    timeFormat
+  );
 
   return (
     <>
@@ -109,11 +126,16 @@ function ScanResult({ scan }: { scan: DownloadMatchScan }) {
       ) : null}
 
       <div>
-        {translate('DownloadMatchCheckedAt', {
-          path: scan.downloadsFolder,
-          date: formatDateTime(scan.scannedAt, shortDateFormat, timeFormat),
-          count: scan.episodeCount,
-        })}{' '}
+        {episodeCount === 1
+          ? translate('DownloadMatchCheckedAtOne', {
+              path: scan.downloadsFolder,
+              date: checkedDate,
+            })
+          : translate('DownloadMatchCheckedAt', {
+              path: scan.downloadsFolder,
+              date: checkedDate,
+              count: episodeCount,
+            })}{' '}
         {readyCount || possibleCount
           ? null
           : translate('DownloadMatchNoneFound')}
@@ -134,32 +156,45 @@ function ScanResult({ scan }: { scan: DownloadMatchScan }) {
 }
 
 interface DownloadMatchPanelProps {
-  onFilterPress: (states: DownloadMatchState[]) => void;
+  seriesId?: number;
+  onFilterPress?: (states: DownloadMatchState[]) => void;
 }
 
-function DownloadMatchPanel({ onFilterPress }: DownloadMatchPanelProps) {
+function DownloadMatchPanel({
+  seriesId,
+  onFilterPress,
+}: DownloadMatchPanelProps) {
   const { data } = useDownloadMatchStatus();
   const isChecking = useIsCheckingDownloads();
   const { downloadsFolder: chosenFolder } = useDownloadCleanupOptions();
-  const executeCommand = useExecuteCommand();
+  const check = useCheckDownloads();
   const [isChangingFolder, setIsChangingFolder] = useState(false);
 
   const scan = data?.scan;
-  const { data: folder } = useDownloadsFolder(!!data && !scan && !isChecking);
-
-  const check = useCallback(
-    (downloadsFolder?: string) =>
-      executeCommand({
-        name: CommandNames.FindDownloadedEpisodes,
-        downloadsFolder,
-      }),
-    [executeCommand]
+  const { data: seriesMatches } = useEpisodeDownloadMatches(
+    { seriesId: seriesId ?? 0 },
+    seriesId !== undefined && !!scan
   );
 
-  const handleCheckPress = useCallback(
-    () => check(chosenFolder),
-    [check, chosenFolder]
+  const hasScanResult =
+    !!scan && (seriesId === undefined || (seriesMatches?.length ?? 0) > 0);
+  const { data: folder } = useDownloadsFolder(
+    !!data && !hasScanResult && !isChecking
   );
+
+  const reviewEpisodeIds = useMemo(
+    () =>
+      seriesId === undefined
+        ? undefined
+        : seriesMatches
+            ?.filter(
+              (match) => match.state === 'ready' || match.state === 'possible'
+            )
+            .map((match) => match.episodeId),
+    [seriesId, seriesMatches]
+  );
+
+  const handleCheckPress = useCallback(() => check(), [check]);
 
   const handleChangeFolderPress = useCallback(
     () => setIsChangingFolder((isChanging) => !isChanging),
@@ -176,16 +211,20 @@ function DownloadMatchPanel({ onFilterPress }: DownloadMatchPanelProps) {
   );
 
   const handleShowReadyPress = useCallback(
-    () => onFilterPress(['ready']),
+    () => onFilterPress?.(['ready']),
     [onFilterPress]
   );
 
   const handleShowPossiblePress = useCallback(
-    () => onFilterPress(['possible']),
+    () => onFilterPress?.(['possible']),
     [onFilterPress]
   );
 
-  if (!data || (!scan && !folder && !isChecking)) {
+  if (
+    !data ||
+    (seriesId !== undefined && scan && !seriesMatches && !isChecking) ||
+    (!hasScanResult && !folder && !scan && !isChecking)
+  ) {
     return null;
   }
 
@@ -209,18 +248,37 @@ function DownloadMatchPanel({ onFilterPress }: DownloadMatchPanelProps) {
   }
 
   const problem = folder?.problem ? folder : data.failure;
-  const readyCount = scan?.readyCount ?? 0;
-  const possibleCount = scan?.possibleCount ?? 0;
+  const episodeCount =
+    seriesId === undefined
+      ? scan?.episodeCount ?? 0
+      : seriesMatches?.length ?? 0;
+  const readyCount =
+    seriesId === undefined
+      ? scan?.readyCount ?? 0
+      : seriesMatches?.filter((match) => match.state === 'ready').length ?? 0;
+  const possibleCount =
+    seriesId === undefined
+      ? scan?.possibleCount ?? 0
+      : seriesMatches?.filter((match) => match.state === 'possible').length ??
+        0;
   const importCount = readyCount + possibleCount;
+  const folderPath = scan?.downloadsFolder ?? folder?.path;
 
   let kind: 'info' | 'success' | 'warning' = kinds.INFO;
-  let content: ReactNode = folder?.path
-    ? translate('DownloadMatchIntro', { path: folder.path })
+  let content: ReactNode = folderPath
+    ? translate('DownloadMatchIntro', { path: folderPath })
     : translate('DownloadMatchIntroNoPath');
 
-  if (scan) {
+  if (hasScanResult) {
     kind = readyCount ? kinds.SUCCESS : kinds.INFO;
-    content = <ScanResult scan={scan} />;
+    content = (
+      <ScanResult
+        scan={scan}
+        episodeCount={episodeCount}
+        readyCount={readyCount}
+        possibleCount={possibleCount}
+      />
+    );
   } else if (problem) {
     kind = kinds.WARNING;
     content = <FolderProblem {...problem} />;
@@ -233,7 +291,7 @@ function DownloadMatchPanel({ onFilterPress }: DownloadMatchPanelProps) {
 
         {isChangingFolder ? (
           <FolderForm
-            folder={scan?.downloadsFolder ?? folder?.path ?? chosenFolder ?? ''}
+            folder={folderPath ?? chosenFolder ?? ''}
             onSubmit={handleFolderSubmit}
           />
         ) : null}
@@ -241,31 +299,34 @@ function DownloadMatchPanel({ onFilterPress }: DownloadMatchPanelProps) {
 
       <div className={styles.buttons}>
         {importCount ? (
-          <ReviewDownloadMatchesButton kind={kinds.PRIMARY}>
+          <ReviewDownloadMatchesButton
+            episodeIds={reviewEpisodeIds}
+            kind={kinds.PRIMARY}
+          >
             {importCount === 1
               ? translate('DownloadMatchReviewOne')
               : translate('DownloadMatchReview', { count: importCount })}
           </ReviewDownloadMatchesButton>
         ) : null}
 
-        {readyCount ? (
+        {onFilterPress && readyCount ? (
           <Button size={sizes.SMALL} onPress={handleShowReadyPress}>
             {translate('DownloadMatchShowReady')}
           </Button>
         ) : null}
 
-        {possibleCount ? (
+        {onFilterPress && possibleCount ? (
           <Button size={sizes.SMALL} onPress={handleShowPossiblePress}>
             {translate('DownloadMatchShowPossible')}
           </Button>
         ) : null}
 
         <Button
-          kind={scan || problem ? kinds.DEFAULT : kinds.PRIMARY}
+          kind={hasScanResult || problem ? kinds.DEFAULT : kinds.PRIMARY}
           size={sizes.SMALL}
           onPress={handleCheckPress}
         >
-          {scan || problem
+          {hasScanResult || problem
             ? translate('DownloadMatchCheckAgain')
             : translate('DownloadMatchCheckNow')}
         </Button>

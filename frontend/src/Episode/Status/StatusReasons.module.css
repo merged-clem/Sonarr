@@ -30,6 +30,25 @@
   margin-top: 6px;
 }
 
+.checkAction {
+  composes: link from 'Components/Link/Link.module.css';
+
+  color: var(--linkColor);
+
+  &:hover {
+    color: var(--linkHoverColor);
+    text-decoration: underline;
+  }
+}
+
+.checking {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 6px;
+  color: var(--inkMuted);
+  gap: 6px;
+}
+
 .toggle {
   composes: link from 'Components/Link/Link.module.css';
 

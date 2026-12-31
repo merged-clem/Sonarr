@@ -1,7 +1,14 @@
 import classNames from 'classnames';
 import React, { ReactNode, useCallback, useMemo, useState } from 'react';
 import Link from 'Components/Link/Link';
+import SpinnerIcon from 'Components/SpinnerIcon';
 import ReviewDownloadMatchesButton from 'DownloadMatch/ReviewDownloadMatchesButton';
+import {
+  useCheckDownloads,
+  useDownloadMatchStatus,
+  useIsCheckingDownloads,
+} from 'DownloadMatch/useDownloadMatch';
+import { icons } from 'Helpers/Props';
 import { useUiSettingsValues } from 'Settings/UI/useUiSettings';
 import { StatusMessage } from 'typings/Queue';
 import formatDateTime from 'Utilities/Date/formatDateTime';
@@ -57,6 +64,42 @@ function ReviewButton({ episodeId }: { episodeId: number }) {
       <ReviewDownloadMatchesButton episodeIds={episodeIds}>
         {translate('DownloadMatchImportEpisode')}
       </ReviewDownloadMatchesButton>
+    </div>
+  );
+}
+
+function CheckDownloadsAction() {
+  const isChecking = useIsCheckingDownloads();
+  const { data } = useDownloadMatchStatus();
+  const checkDownloads = useCheckDownloads();
+
+  const handlePress = useCallback(() => {
+    checkDownloads();
+  }, [checkDownloads]);
+
+  if (isChecking) {
+    const { checked = 0, total = 0 } = data?.progress ?? {};
+
+    return (
+      <div className={styles.checking} role="status">
+        <SpinnerIcon name={icons.SPINNER} isSpinning={true} size={12} />
+        <span>
+          {total
+            ? translate('DownloadMatchProgress', {
+                checked: checked + 1,
+                total,
+              })
+            : translate('DownloadMatchProgressLibrary', { checked })}
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <div className={styles.action}>
+      <Link className={styles.checkAction} onPress={handlePress}>
+        {translate('DownloadMatchCheckFolder')}
+      </Link>
     </div>
   );
 }
@@ -145,6 +188,7 @@ function StatusReasons({
           isProblem,
           isImportable,
           importEpisodeId,
+          canCheckDownloads,
         } = reason;
         const messages = getMessages(reason, packReference);
 
@@ -185,6 +229,8 @@ function StatusReasons({
             {importEpisodeId ? (
               <ReviewButton episodeId={importEpisodeId} />
             ) : null}
+
+            {canCheckDownloads ? <CheckDownloadsAction /> : null}
           </li>
         );
       })}

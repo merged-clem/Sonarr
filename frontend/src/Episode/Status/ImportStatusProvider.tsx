@@ -19,6 +19,7 @@ import {
   useDownloadMatchStatus,
   useDownloadsFolder,
   useEpisodeDownloadMatches,
+  useIsCheckingDownloads,
   useRefreshDownloadMatches,
 } from 'DownloadMatch/useDownloadMatch';
 import Episode from 'Episode/Episode';
@@ -87,6 +88,7 @@ function useDownloadCheck(
 ) {
   useRefreshDownloadMatches();
 
+  const isChecking = useIsCheckingDownloads();
   const { data: status } = useDownloadMatchStatus();
   const scan = status?.scan;
   const { data: folder } = useDownloadsFolder(
@@ -102,7 +104,9 @@ function useDownloadCheck(
       scan && matches
         ? new Map(matches.map((match) => [match.episodeId, match]))
         : undefined;
-    const isKnown = scan ? !!matches : !!folder;
+    const isKnown = scan
+      ? !!matches
+      : !!folder || isChecking || !!status?.isScanning;
 
     return {
       downloadMatches,
@@ -110,11 +114,15 @@ function useDownloadCheck(
         ? {
             checkedAt: scan?.scannedAt,
             isPartial: !!scan?.problems.length,
-            isUnavailable: !scan && !!(folder?.problem ?? status?.failure),
+            isUnavailable:
+              !scan &&
+              !isChecking &&
+              !status?.isScanning &&
+              !!(folder?.problem ?? status?.failure),
           }
         : undefined,
     };
-  }, [scan, matches, folder, status?.failure]);
+  }, [scan, matches, folder, isChecking, status?.isScanning, status?.failure]);
 }
 
 export function refreshImportStatus() {

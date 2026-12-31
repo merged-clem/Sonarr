@@ -1,8 +1,8 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useDownloadCleanupOptions } from 'Activity/DownloadCleanup/downloadCleanupOptionsStore';
 import { queryClient } from 'App/queryClient';
 import CommandNames from 'Commands/CommandNames';
-import { useCommandExecuting } from 'Commands/useCommands';
+import { useCommandExecuting, useExecuteCommand } from 'Commands/useCommands';
 import useApiQuery from 'Helpers/Hooks/useApiQuery';
 import usePrevious from 'Helpers/Hooks/usePrevious';
 
@@ -80,6 +80,20 @@ const POLL_INTERVAL = 1000;
 
 export function useIsCheckingDownloads() {
   return useCommandExecuting(CommandNames.FindDownloadedEpisodes);
+}
+
+export function useCheckDownloads() {
+  const { downloadsFolder: chosenFolder } = useDownloadCleanupOptions();
+  const executeCommand = useExecuteCommand();
+
+  return useCallback(
+    (downloadsFolder?: string) =>
+      executeCommand({
+        name: CommandNames.FindDownloadedEpisodes,
+        downloadsFolder: downloadsFolder ?? chosenFolder,
+      }),
+    [executeCommand, chosenFolder]
+  );
 }
 
 export function useDownloadMatchStatus() {

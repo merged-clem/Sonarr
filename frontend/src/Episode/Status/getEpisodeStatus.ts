@@ -35,6 +35,8 @@ export interface StatusReason {
   isImportable?: boolean;
   // Set when files for this episode can be reviewed
   importEpisodeId?: number;
+  // Set when the downloads folder can be checked directly from this reason
+  canCheckDownloads?: boolean;
 }
 
 export interface EpisodeStatusInfo {

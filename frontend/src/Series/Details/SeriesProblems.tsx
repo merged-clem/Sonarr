@@ -2,12 +2,16 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { useQueueDetails } from 'Activity/Queue/Details/QueueDetailsProvider';
 import Alert from 'Components/Alert';
 import Link from 'Components/Link/Link';
+import DownloadMatchPanel from 'DownloadMatch/DownloadMatchPanel';
 import {
   getFileReason,
   getQueueReason,
   StatusReason,
 } from 'Episode/Status/getEpisodeStatus';
-import { useImportStatus } from 'Episode/Status/ImportStatusProvider';
+import {
+  useGetEpisodeStatus,
+  useImportStatus,
+} from 'Episode/Status/ImportStatusProvider';
 import StatusReasons from 'Episode/Status/StatusReasons';
 import useEpisodes from 'Episode/useEpisodes';
 import { kinds } from 'Helpers/Props';
@@ -23,11 +27,34 @@ interface SeriesProblemsProps {
 // Problems that can't be shown with an episode, because Sonarr doesn't know which episode they are about
 function SeriesProblems({ seriesId }: SeriesProblemsProps) {
   const { files, isFilesError } = useImportStatus();
+  const getEpisodeStatus = useGetEpisodeStatus();
   const queue = useQueueDetails();
   const { data: episodes } = useEpisodes({ seriesId });
   const [isShowingAll, setIsShowingAll] = useState(false);
 
   const handleShowAllPress = useCallback(() => setIsShowingAll(true), []);
+
+  const hasUnimportedEpisodes = useMemo(
+    () =>
+      episodes.some((episode) => {
+        if (episode.episodeFileId) {
+          return false;
+        }
+
+        const { isMissing, reasons } = getEpisodeStatus(episode);
+
+        return (
+          isMissing ||
+          reasons.some(
+            (reason) =>
+              reason.isProblem ||
+              reason.isDownloadKnown ||
+              reason.canCheckDownloads
+          )
+        );
+      }),
+    [episodes, getEpisodeStatus]
+  );
 
   const reasons = useMemo(() => {
     const episodeIds = new Set(episodes.map((e) => e.id));
@@ -82,6 +109,10 @@ function SeriesProblems({ seriesId }: SeriesProblemsProps) {
             </Link>
           ) : null}
         </section>
+      ) : null}
+
+      {hasUnimportedEpisodes ? (
+        <DownloadMatchPanel seriesId={seriesId} />
       ) : null}
     </>
   );

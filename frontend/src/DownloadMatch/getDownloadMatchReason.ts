@@ -69,6 +69,7 @@ export default function getDownloadMatchReason(
             },
           ],
           isProblem: false,
+          canCheckDownloads: !check.isUnavailable,
         }
       : undefined;
   }
