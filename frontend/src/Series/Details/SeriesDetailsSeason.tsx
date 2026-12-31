@@ -151,7 +151,13 @@ function SeriesDetailsSeason({
   const { monitored: seriesMonitored, path } = useSingleSeries(seriesId)!;
   const { data: items } = useSeasonEpisodes(seriesId, seasonNumber);
 
-  const { columns, sortKey, sortDirection } = useEpisodeOptions();
+  const { columns, sortKey, sortDirection, showProblemDetails } =
+    useEpisodeOptions();
+
+  // Without the status column there is no pill to put the details behind
+  const isDetailsInPill =
+    !showProblemDetails &&
+    columns.some((column) => column.name === 'status' && column.isVisible);
 
   const isSmallScreen = useAppDimension('isSmallScreen');
   const isSearching = useIsSearching(seriesId, seasonNumber);
@@ -640,6 +646,7 @@ function SeriesDetailsSeason({
                           isSaving={
                             isToggling && togglingEpisodeIds.includes(item.id)
                           }
+                          isDetailsInPill={isDetailsInPill}
                           onMonitorEpisodePress={handleMonitorEpisodePress}
                         />
 
@@ -647,6 +654,7 @@ function SeriesDetailsSeason({
                           episodeId={item.id}
                           columns={columns}
                           packReference="season"
+                          isDetailsInPill={isDetailsInPill}
                         />
                       </React.Fragment>
                     );

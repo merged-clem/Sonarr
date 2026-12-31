@@ -10,6 +10,8 @@ interface EpisodeSelectOptions {
   sortKey: string;
   sortDirection: SortDirection;
   columns: Column[];
+  // The season table shows the reasons under each row instead of behind the pill
+  showProblemDetails: boolean;
 }
 
 export const DEFAULT_EPISODE_SORT_KEY = 'episodeNumber';
@@ -20,6 +22,7 @@ const { useOptions, useOption, setOptions, setOption, setSort } =
     return {
       sortKey: DEFAULT_EPISODE_SORT_KEY,
       sortDirection: DEFAULT_EPISODE_SORT_DIRECTION,
+      showProblemDetails: false,
       columns: [
         {
           name: 'monitored',

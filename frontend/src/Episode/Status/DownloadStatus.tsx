@@ -1,5 +1,5 @@
 import classNames from 'classnames';
-import React from 'react';
+import React, { ReactNode } from 'react';
 import Icon from 'Components/Icon';
 import ProgressLabel from 'Components/ProgressLabel';
 import Popover from 'Components/Tooltip/Popover';
@@ -13,11 +13,15 @@ interface DownloadStatusProps {
   status: QueueItemStatus;
   // Set in a table cell that has the status repeated under its row on narrow screens
   isRepeatedBelow?: boolean;
+  // Shown with the details of the download
+  children?: ReactNode;
+  isDetailsHidden?: boolean;
 }
 
 function DownloadStatusDetails({
   status,
-}: Pick<DownloadStatusProps, 'status'>) {
+  children,
+}: Pick<DownloadStatusProps, 'status' | 'children'>) {
   const { releaseTitle, messages, stage } = status;
 
   return (
@@ -33,6 +37,8 @@ function DownloadStatusDetails({
           ))}
         </div>
       ))}
+
+      {children}
 
       {stage ? (
         <ol
@@ -54,7 +60,12 @@ function DownloadStatusDetails({
 }
 
 // The status of a download in the queue: a pill that opens the details, and the stage it is in
-function DownloadStatus({ status, isRepeatedBelow }: DownloadStatusProps) {
+function DownloadStatus({
+  status,
+  isRepeatedBelow,
+  children,
+  isDetailsHidden,
+}: DownloadStatusProps) {
   const { label, kind, isProblem, progress, stage } = status;
 
   return (
@@ -72,10 +83,15 @@ function DownloadStatus({ status, isRepeatedBelow }: DownloadStatusProps) {
           </ProgressLabel>
         }
         title={label}
-        body={<DownloadStatusDetails status={status} />}
+        body={
+          <DownloadStatusDetails status={status}>
+            {children}
+          </DownloadStatusDetails>
+        }
         accessibleLabel={translate('DownloadStatusDetails', { status: label })}
         contentRole="dialog"
         position="bottom"
+        isDisabled={isDetailsHidden}
       />
 
       {stage ? (

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { ReactNode } from 'react';
 import Column from 'Components/Table/Column';
 import TableRow from 'Components/Table/TableRow';
 import DownloadStatus from './DownloadStatus';
@@ -17,6 +17,8 @@ interface StatusReasonsRowProps {
   collapsedCount?: number;
   // The status in the row above, repeated where small screens scroll it out of view
   queueStatus?: QueueItemStatus;
+  // Repeated there instead, when the pill has more to show than the queue status
+  statusPill?: ReactNode;
 }
 
 // Full width row below another one, reasons are too long for the status column
@@ -27,6 +29,7 @@ function StatusReasonsRow({
   packReference,
   collapsedCount,
   queueStatus,
+  statusPill = queueStatus ? <DownloadStatus status={queueStatus} /> : null,
 }: StatusReasonsRowProps) {
   // Without the status column the reasons are the only thing left to say it
   const hasStatusColumn = columns.some(
@@ -36,7 +39,7 @@ function StatusReasonsRow({
     ? reasons.filter((reason) => !reason.isInStatus)
     : reasons;
 
-  if (!shownReasons.length && !queueStatus) {
+  if (!shownReasons.length && !statusPill) {
     return null;
   }
 
@@ -49,11 +52,7 @@ function StatusReasonsRow({
       className={shownReasons.length ? undefined : styles.smallScreenOnly}
     >
       <td className={styles.cell} colSpan={columnCount}>
-        {queueStatus ? (
-          <div className={styles.status}>
-            <DownloadStatus status={queueStatus} />
-          </div>
-        ) : null}
+        {statusPill ? <div className={styles.status}>{statusPill}</div> : null}
 
         {shownReasons.length ? (
           <StatusReasons

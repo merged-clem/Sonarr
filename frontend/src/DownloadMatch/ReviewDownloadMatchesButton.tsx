@@ -14,11 +14,8 @@ interface ReviewDownloadMatchesButtonProps {
   children: string;
 }
 
-function ReviewDownloadMatchesButton({
-  episodeIds,
-  kind = kinds.DEFAULT,
-  children,
-}: ReviewDownloadMatchesButtonProps) {
+// For where the modal has to outlive what opens it
+export function useReviewDownloadMatches(episodeIds?: number[]) {
   const { data } = useDownloadMatchStatus();
   const [isOpen, setIsOpen] = useState(false);
 
@@ -30,21 +27,35 @@ function ReviewDownloadMatchesButton({
 
   const handleModalClose = useCallback(() => setIsOpen(false), []);
 
+  const modal = (
+    <InteractiveImportModal
+      isOpen={isOpen}
+      isDownloadMatches={true}
+      episodeIds={episodeIds}
+      optionsStore={downloadMatchImportOptionsStore}
+      modalTitle={translate('DownloadMatchImportTitle')}
+      title={data?.scan?.downloadsFolder ?? ''}
+      onModalClose={handleModalClose}
+    />
+  );
+
+  return { openReview: handlePress, isReviewOpen: isOpen, modal };
+}
+
+function ReviewDownloadMatchesButton({
+  episodeIds,
+  kind = kinds.DEFAULT,
+  children,
+}: ReviewDownloadMatchesButtonProps) {
+  const { openReview, modal } = useReviewDownloadMatches(episodeIds);
+
   return (
     <>
-      <Button kind={kind} size={sizes.SMALL} onPress={handlePress}>
+      <Button kind={kind} size={sizes.SMALL} onPress={openReview}>
         {children}
       </Button>
 
-      <InteractiveImportModal
-        isOpen={isOpen}
-        isDownloadMatches={true}
-        episodeIds={episodeIds}
-        optionsStore={downloadMatchImportOptionsStore}
-        modalTitle={translate('DownloadMatchImportTitle')}
-        title={data?.scan?.downloadsFolder ?? ''}
-        onModalClose={handleModalClose}
-      />
+      {modal}
     </>
   );
 }
